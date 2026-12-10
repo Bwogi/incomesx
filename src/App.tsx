@@ -1,0 +1,482 @@
+import { useMemo, useState } from 'react';
+import {
+  BarChart3,
+  CalendarRange,
+  Flame,
+  LayoutGrid,
+  Moon,
+  Plus,
+  Settings,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
+import type { AppSettings } from './types';
+import {
+  computeDaySummary,
+  computeMonthSummary,
+  computeWeekSummary,
+  computeWorkdayStreak,
+  getYesterdayCheckIn,
+} from './lib/calculator';
+import {
+  formatCurrency,
+  getTodayKey,
+  getWeekStartKey,
+  MONTH_NAMES,
+  parseDateKey,
+  WEEKDAY_NAMES_FULL,
+} from './lib/dates';
+import { useIncomeStore } from './hooks/useIncomeStore';
+import { useTheme } from './hooks/useTheme';
+import { QuickSetupCard } from './components/onboarding/QuickSetupCard';
+import { TodayTracker } from './components/tracker/TodayTracker';
+import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
+import { WeeklyReport } from './components/reports/WeeklyReport';
+import { MonthlyReport } from './components/reports/MonthlyReport';
+import { SettingsView } from './components/settings/SettingsView';
+import { Toast } from './components/ui/Toast';
+
+type TabKey = 'today' | 'weekly' | 'monthly' | 'settings';
+
+const PRIMARY_NAV: Array<{
+  key: TabKey;
+  label: string;
+  mobileLabel: string;
+  icon: typeof LayoutGrid;
+}> = [
+  { key: 'today', label: 'Daily Tracker', mobileLabel: 'Home', icon: LayoutGrid },
+  { key: 'weekly', label: 'Weekly Report', mobileLabel: 'Weekly', icon: BarChart3 },
+  { key: 'monthly', label: 'Monthly Report', mobileLabel: 'Monthly', icon: CalendarRange },
+  { key: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: Settings },
+];
+
+function getTimeGreeting(name?: string): string {
+  const hour = new Date().getHours();
+  const base = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const cleanName = name?.trim();
+  return cleanName ? `${base}, ${cleanName}` : base;
+}
+
+export function App() {
+  const todayKey = getTodayKey();
+  const todayDate = parseDateKey(todayKey);
+  const { theme, setTheme, toggleTheme } = useTheme();
+
+  const {
+    data,
+    hasAnyData,
+    toast,
+    showToast,
+    dismissToast,
+    undoLastAction,
+    addEntry,
+    updateEntry,
+    deleteEntry,
+    setWeekRestDay,
+    dismissCheckIn,
+    updateSettings,
+    completeOnboarding,
+    loadSampleData,
+    importData,
+    resetAllData,
+  } = useIncomeStore(todayKey);
+
+  const [activeTab, setActiveTab] = useState<TabKey>('today');
+  const [selectedDate, setSelectedDate] = useState<string>(todayKey);
+  const [reportWeekStart, setReportWeekStart] = useState<string>(() =>
+    getWeekStartKey(todayKey, data.settings.weekStartsOn)
+  );
+  const [reportMonth, setReportMonth] = useState<{ year: number; month: number }>({
+    year: todayDate.getFullYear(),
+    month: todayDate.getMonth(),
+  });
+
+  const currentWeekStartKey = useMemo(
+    () => getWeekStartKey(todayKey, data.settings.weekStartsOn),
+    [todayKey, data.settings.weekStartsOn]
+  );
+
+  const selectedWeekStartKey = useMemo(
+    () => getWeekStartKey(selectedDate, data.settings.weekStartsOn),
+    [selectedDate, data.settings.weekStartsOn]
+  );
+
+  const selectedDaySummary = useMemo(
+    () => computeDaySummary(selectedDate, data, todayKey),
+    [selectedDate, data, todayKey]
+  );
+
+  const trackerWeekSummary = useMemo(
+    () => computeWeekSummary(selectedWeekStartKey, data, todayKey),
+    [selectedWeekStartKey, data, todayKey]
+  );
+
+  const reportWeekSummary = useMemo(
+    () => computeWeekSummary(reportWeekStart, data, todayKey),
+    [reportWeekStart, data, todayKey]
+  );
+
+  const reportMonthSummary = useMemo(
+    () => computeMonthSummary(reportMonth.year, reportMonth.month, data, todayKey),
+    [reportMonth.year, reportMonth.month, data, todayKey]
+  );
+
+  const currentWeekLive = useMemo(
+    () => computeWeekSummary(currentWeekStartKey, data, todayKey),
+    [currentWeekStartKey, data, todayKey]
+  );
+
+  const todayLive = useMemo(
+    () => computeDaySummary(todayKey, data, todayKey),
+    [todayKey, data]
+  );
+
+  const workdayStreak = useMemo(
+    () => computeWorkdayStreak(data, todayKey),
+    [data, todayKey]
+  );
+
+  const yesterdayCheckIn = useMemo(
+    () => getYesterdayCheckIn(data, todayKey),
+    [data, todayKey]
+  );
+
+  function handleUpdateSettings(settings: AppSettings) {
+    updateSettings(settings);
+    setReportWeekStart(getWeekStartKey(selectedDate, settings.weekStartsOn));
+  }
+
+  function handleLoadSampleData() {
+    loadSampleData();
+    setSelectedDate(todayKey);
+    setReportWeekStart(getWeekStartKey(todayKey, data.settings.weekStartsOn));
+    setReportMonth({
+      year: todayDate.getFullYear(),
+      month: todayDate.getMonth(),
+    });
+    setActiveTab('today');
+  }
+
+  function handleEditDayFromReport(dateKey: string) {
+    setSelectedDate(dateKey);
+    setActiveTab('today');
+  }
+
+  function handleJumpToWeekFromMonth(weekStartKey: string) {
+    setReportWeekStart(weekStartKey);
+    setActiveTab('weekly');
+  }
+
+  function handleQuickFocusLog(dateKey: string = todayKey) {
+    setSelectedDate(dateKey);
+    setActiveTab('today');
+    window.setTimeout(() => {
+      document.getElementById('income-amount')?.focus();
+    }, 50);
+  }
+
+  const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
+  const formattedTopDate = `${WEEKDAY_NAMES_FULL[todayDate.getDay()]} ${todayDate.getDate()} ${MONTH_NAMES[todayDate.getMonth()]}`;
+  const showOnboarding = !data.settings.onboardingCompleted && !hasAnyData;
+
+  return (
+    <div className="min-h-screen overflow-x-clip bg-[#F3F5F8] pb-24 transition-colors duration-200 md:pb-10 dark:bg-[#0D111C]">
+      <div className="mx-auto flex max-w-[1380px] gap-5 px-3.5 pt-3 sm:px-5 sm:pt-4 md:gap-7 md:px-6">
+        {/* Desktop Slim Left Navy Pill Rail */}
+        <aside className="no-print sticky top-4 hidden h-[calc(100vh-2rem)] shrink-0 flex-col items-center gap-4 md:flex">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedDate(todayKey);
+              setActiveTab('today');
+            }}
+            title="Income Stabilizer"
+            className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] shadow-md transition hover:scale-[1.03] dark:bg-[#1B2234]"
+          >
+            <Plus className="h-6 w-6 stroke-[3]" />
+          </button>
+
+          <nav
+            aria-label="Primary navigation"
+            className="flex flex-1 flex-col items-center justify-between rounded-[34px] bg-[#22293F] px-2.5 py-4 shadow-lg dark:bg-[#1B2234]"
+          >
+            <div className="flex flex-col items-center gap-2.5">
+              {PRIMARY_NAV.slice(0, 3).map(({ key, label, icon: Icon }) => {
+                const active = activeTab === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setActiveTab(key)}
+                    title={label}
+                    aria-label={label}
+                    className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                      active
+                        ? 'bg-[#8CE3CB] text-[#182032] shadow-md shadow-[#8CE3CB]/25'
+                        : 'text-[#8C98B5] hover:bg-white/8 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col items-center gap-2.5">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[#8C98B5] transition hover:bg-white/8 hover:text-white"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="h-[18px] w-[18px]" />
+                ) : (
+                  <Moon className="h-[18px] w-[18px]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('settings')}
+                title="Settings"
+                aria-label="Settings"
+                className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                  activeTab === 'settings'
+                    ? 'bg-[#8CE3CB] text-[#182032] shadow-md shadow-[#8CE3CB]/25'
+                    : 'text-[#8C98B5] hover:bg-white/8 hover:text-white'
+                }`}
+              >
+                <Settings className="h-5 w-5" />
+              </button>
+
+              <div
+                title={`Target: ${formatCurrency(dailyMinimum, cur)}/day`}
+                className="mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-[#8CE3CB] tabular-nums"
+              >
+                {workdaysPerWeek}d
+              </div>
+            </div>
+          </nav>
+        </aside>
+
+        {/* Right Main Content Column */}
+        <div className="min-w-0 flex-1">
+          {/* Top Utility Bar */}
+          <header className="no-print mb-5 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] md:hidden dark:bg-[#1B2234]">
+                <Plus className="h-4 w-4 stroke-[3]" />
+              </div>
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 dark:bg-[#8CE3CB]" />
+              <span className="truncate text-xs font-medium text-[#54607A] sm:text-sm dark:text-[#98A4BC]">
+                {formattedTopDate}
+              </span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300/80 bg-white text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleQuickFocusLog(todayKey)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Log income</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Greeting, Streak Pill & Action Strip */}
+          {activeTab === 'today' && (
+            <div className="no-print mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="text-2xl font-bold tracking-tight text-[#161B2E] sm:text-[32px] dark:text-[#F2F5FA]">
+                    {getTimeGreeting(data.settings.userName)}
+                  </h1>
+                  {workdayStreak > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F9E6BE] px-3 py-1 text-xs font-bold text-[#8A5300] tabular-nums dark:border dark:border-[#5D4C2D] dark:bg-[#3A3122] dark:text-[#F7CE76]">
+                      <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                      {workdayStreak}-day streak
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-[#64708A] sm:text-sm dark:text-[#8E9AB2]">
+                  {currentWeekLive.daysHit} of {currentWeekLive.workdaysTotal} workdays hit ·{' '}
+                  {todayLive.isRestDay
+                    ? 'Today is your scheduled rest day'
+                    : todayLive.todayRemaining > 0
+                      ? `${formatCurrency(todayLive.todayRemaining, cur)} left for today’s ${formatCurrency(dailyMinimum, cur)} minimum`
+                      : `Today’s ${formatCurrency(dailyMinimum, cur)} minimum complete`}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!hasAnyData ? (
+                  <button
+                    type="button"
+                    onClick={handleLoadSampleData}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+                    Load Sample Data
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReportWeekStart(selectedWeekStartKey);
+                      setActiveTab('weekly');
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    Weekly report
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const dt = parseDateKey(selectedDate);
+                    setReportMonth({ year: dt.getFullYear(), month: dt.getMonth() });
+                    setActiveTab('monthly');
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+                >
+                  <CalendarRange className="h-3.5 w-3.5" />
+                  Monthly report
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* First-Run 30-Second Setup Card */}
+          {activeTab === 'today' && showOnboarding && (
+            <QuickSetupCard
+              settings={data.settings}
+              onComplete={completeOnboarding}
+              onLoadSampleData={handleLoadSampleData}
+            />
+          )}
+
+          {/* Yesterday Check-In Nudge (prevents forgotten unlogged days) */}
+          {activeTab === 'today' && yesterdayCheckIn && (
+            <YesterdayCheckInBanner
+              yesterday={yesterdayCheckIn}
+              onLogYesterday={handleQuickFocusLog}
+              onMakeDayOff={setWeekRestDay}
+              onDismiss={dismissCheckIn}
+            />
+          )}
+
+          {/* Main Active View */}
+          <main>
+            {activeTab === 'today' && (
+              <TodayTracker
+                data={data}
+                todayKey={todayKey}
+                selectedDate={selectedDate}
+                selectedDay={selectedDaySummary}
+                weekSummary={trackerWeekSummary}
+                onSelectDate={setSelectedDate}
+                onAddEntry={addEntry}
+                onUpdateEntry={updateEntry}
+                onDeleteEntry={deleteEntry}
+                onSetWeekRestDay={setWeekRestDay}
+                onJumpToReports={(tab) => {
+                  if (tab === 'weekly') {
+                    setReportWeekStart(selectedWeekStartKey);
+                  } else {
+                    const dt = parseDateKey(selectedDate);
+                    setReportMonth({ year: dt.getFullYear(), month: dt.getMonth() });
+                  }
+                  setActiveTab(tab);
+                }}
+              />
+            )}
+
+            {activeTab === 'weekly' && (
+              <WeeklyReport
+                data={data}
+                todayKey={todayKey}
+                currentWeekStartKey={currentWeekStartKey}
+                weekSummary={reportWeekSummary}
+                onChangeWeek={setReportWeekStart}
+                onEditDay={handleEditDayFromReport}
+                onNotify={(msg) => showToast(msg, false)}
+              />
+            )}
+
+            {activeTab === 'monthly' && (
+              <MonthlyReport
+                data={data}
+                todayKey={todayKey}
+                monthSummary={reportMonthSummary}
+                onChangeMonth={(year, month) => setReportMonth({ year, month })}
+                onEditDay={handleEditDayFromReport}
+                onJumpToWeek={handleJumpToWeekFromMonth}
+                onNotify={(msg) => showToast(msg, false)}
+              />
+            )}
+
+            {activeTab === 'settings' && (
+              <SettingsView
+                data={data}
+                theme={theme}
+                onSetTheme={setTheme}
+                onUpdateSettings={handleUpdateSettings}
+                onLoadSampleData={handleLoadSampleData}
+                onImportData={importData}
+                onResetAllData={resetAllData}
+              />
+            )}
+          </main>
+        </div>
+      </div>
+
+      {/* Undo / Status Toast */}
+      <Toast toast={toast} onUndo={undoLastAction} onDismiss={dismissToast} />
+
+      {/* Mobile Floating Navy Pill Dock */}
+      <nav
+        aria-label="Mobile navigation"
+        className="no-print fixed right-3 bottom-3 left-3 z-30 mx-auto max-w-sm rounded-full bg-[#22293F]/95 px-2 py-1.5 shadow-xl backdrop-blur-md md:hidden dark:border dark:border-[#2C354D] dark:bg-[#1B2234]/95"
+      >
+        <div className="grid grid-cols-4 gap-1">
+          {PRIMARY_NAV.map(({ key, mobileLabel, icon: Icon }) => {
+            const active = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`flex min-h-[44px] flex-col items-center justify-center rounded-full py-1 text-[10px] font-semibold transition ${
+                  active
+                    ? 'bg-[#8CE3CB] text-[#182032]'
+                    : 'text-[#9CA7C0] hover:text-white'
+                }`}
+              >
+                <Icon className="mb-0.5 h-4 w-4" />
+                {mobileLabel}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export default App;

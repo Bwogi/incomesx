@@ -1,0 +1,76 @@
+import type { AppData } from '../types';
+import { createInitialAppData, DEFAULT_SETTINGS } from './calculator';
+
+const STORAGE_KEY = 'income-stabilizer:data:v1';
+
+export function loadAppData(): AppData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createInitialAppData();
+    const parsed = JSON.parse(raw) as Partial<AppData>;
+    return normalizeAppData(parsed);
+  } catch {
+    return createInitialAppData();
+  }
+}
+
+export function saveAppData(data: AppData): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function normalizeAppData(input: Partial<AppData> | null | undefined): AppData {
+  if (!input || typeof input !== 'object') {
+    return createInitialAppData();
+  }
+  const settings = {
+    ...DEFAULT_SETTINGS,
+    ...(input.settings ?? {}),
+    dailyMinimum:
+      typeof input.settings?.dailyMinimum === 'number' && input.settings.dailyMinimum > 0
+        ? input.settings.dailyMinimum
+        : DEFAULT_SETTINGS.dailyMinimum,
+    workdaysPerWeek:
+      typeof input.settings?.workdaysPerWeek === 'number' &&
+      input.settings.workdaysPerWeek >= 1 &&
+      input.settings.workdaysPerWeek <= 7
+        ? Math.round(input.settings.workdaysPerWeek)
+        : DEFAULT_SETTINGS.workdaysPerWeek,
+  };
+
+  const days =
+    input.days && typeof input.days === 'object' ? input.days : {};
+  const weekRestDayOverrides =
+    input.weekRestDayOverrides && typeof input.weekRestDayOverrides === 'object'
+      ? input.weekRestDayOverrides
+      : {};
+  const hasLoggedEntries = Object.values(days).some(
+    (d) => Array.isArray(d?.entries) && d.entries.length > 0
+  );
+
+  return {
+    version: 1,
+    settings: {
+      ...settings,
+      userName: typeof input.settings?.userName === 'string' ? input.settings.userName : '',
+      onboardingCompleted:
+        typeof input.settings?.onboardingCompleted === 'boolean'
+          ? input.settings.onboardingCompleted
+          : hasLoggedEntries,
+    },
+    days,
+    weekRestDayOverrides,
+    dismissedCheckInDate:
+      typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,
+  };
+}
+
+export function generateId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `entry_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
