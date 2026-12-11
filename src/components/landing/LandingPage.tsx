@@ -26,71 +26,6 @@ interface LandingPageProps {
 
 const DAILY_OPTIONS = [150, 200, 300, 400, 500];
 
-interface ShiftGuide {
-  summary: string;
-  splits: string[];
-}
-
-function getRealisticShiftGuide(daily: number, currency: string): ShiftGuide {
-  if (daily <= 150) {
-    return {
-      summary: '2 peak Uber, Lyft, or delivery shifts (~5–6 hrs gross)',
-      splits: [
-        `Morning rush ${formatCurrency(Math.round(daily * 0.43), currency)}`,
-        `Dinner rush ${formatCurrency(daily - Math.round(daily * 0.43), currency)}`,
-      ],
-    };
-  }
-  if (daily <= 220) {
-    const morning = Math.round(daily * 0.35);
-    const lunch = Math.round(daily * 0.25);
-    const dinner = daily - morning - lunch;
-    return {
-      summary: '2–3 peak Uber, Lyft, or delivery shifts (~7–8 hrs gross)',
-      splits: [
-        `Morning ${formatCurrency(morning, currency)}`,
-        `Lunch ${formatCurrency(lunch, currency)}`,
-        `Dinner ${formatCurrency(dinner, currency)}`,
-      ],
-    };
-  }
-  if (daily <= 320) {
-    const morning = Math.round(daily * 0.33);
-    const midday = Math.round(daily * 0.27);
-    const evening = daily - morning - midday;
-    return {
-      summary: '3 split Uber, Lyft, or delivery shifts (~10–11 peak hrs gross)',
-      splits: [
-        `Early commute ${formatCurrency(morning, currency)}`,
-        `Midday / lunch ${formatCurrency(midday, currency)}`,
-        `Dinner / evening ${formatCurrency(evening, currency)}`,
-      ],
-    };
-  }
-  if (daily <= 420) {
-    const morning = Math.round(daily * 0.35);
-    const midday = Math.round(daily * 0.25);
-    const evening = daily - morning - midday;
-    return {
-      summary: '3–4 surge/XL shifts or gig + client work (~11–12+ hrs gross)',
-      splits: [
-        `Airport / AM ${formatCurrency(morning, currency)}`,
-        `Midday / client ${formatCurrency(midday, currency)}`,
-        `Evening surge ${formatCurrency(evening, currency)}`,
-      ],
-    };
-  }
-  const primary = Math.round(daily * 0.6);
-  const secondary = daily - primary;
-  return {
-    summary: 'Full multi-stream day (client jobs, sales, or XL/black surge)',
-    splits: [
-      `Core work / jobs ${formatCurrency(primary, currency)}`,
-      `Evening / extra shifts ${formatCurrency(secondary, currency)}`,
-    ],
-  };
-}
-
 const MINI_BARS = [
   { label: 'M', height: 86, tone: 'hit' as const },
   { label: 'T', height: 56, tone: 'short' as const },
@@ -118,7 +53,12 @@ export function LandingPage({
   const sampleMissed = Math.round(selectedDaily * 0.25);
   const sampleSurplus = Math.round(selectedDaily * 0.35);
   const sampleNet = sampleSurplus - sampleMissed;
-  const shiftGuide = getRealisticShiftGuide(selectedDaily, currency);
+
+  // Realistic multi-source day breakdown (e.g. $150 day job + $100 Uber/delivery + $50 side/tips = $300)
+  const dayJobShare = Math.round((selectedDaily * 0.5) / 5) * 5;
+  const deliveryShare = Math.round((selectedDaily * 0.33) / 5) * 5;
+  const otherShare = selectedDaily - dayJobShare - deliveryShare;
+  const balanceAfterJob = selectedDaily - dayJobShare;
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#F3F5F8] text-[#161B2E] transition-colors duration-200 dark:bg-[#0D111C] dark:text-[#F2F5FA]">
@@ -185,12 +125,17 @@ export function LandingPage({
             <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
               {formatCurrency(selectedDaily, currency)}/day
             </strong>
-            , 6 days a week ({formatCurrency(weeklyGoal, currency)}/wk) — realistically{' '}
-            <strong className="font-semibold text-[#161B2E] dark:text-[#F2F5FA]">
-              {shiftGuide.summary}
-            </strong>
-            . <strong className="font-semibold text-[#161B2E] dark:text-[#F2F5FA]">more2day</strong>{' '}
-            helps you hit each shift and tracks every missed balance.
+            , 6 days a week ({formatCurrency(weeklyGoal, currency)}/wk) — like{' '}
+            <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
+              {formatCurrency(dayJobShare, currency)} from your day job
+            </strong>{' '}
+            and making up the remaining{' '}
+            <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
+              {formatCurrency(balanceAfterJob, currency)}
+            </strong>{' '}
+            through Uber, Lyft, delivery, or side gigs.{' '}
+            <strong className="font-semibold text-[#161B2E] dark:text-[#F2F5FA]">more2day</strong>{' '}
+            tracks it all — and every missed balance until you hit your goal.
           </p>
 
           {/* Action Pills */}
@@ -267,23 +212,6 @@ export function LandingPage({
 
               {/* Preview Body */}
               <div className="min-w-0 flex-1 space-y-3">
-                {/* Realistic Daily Shift Split Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F5F7FA] px-3.5 py-2.5 text-xs dark:border dark:border-[#242B40] dark:bg-[#121725]">
-                  <span className="font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
-                    Realistic shift split (gross):
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {shiftGuide.splits.map((split) => (
-                      <span
-                        key={split}
-                        className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#161B2E] shadow-2xs tabular-nums dark:bg-[#1F2537] dark:text-[#E2E8F0]"
-                      >
-                        {split}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
                 {/* 4 Pastel Tiles */}
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
                   <div className="rounded-2xl bg-[#F9E6BE] p-3 dark:border dark:border-[#52452E] dark:bg-[#3A3122]">
@@ -333,6 +261,30 @@ export function LandingPage({
                     <p className="text-[10px] font-semibold text-[#11684E] dark:text-[#8CE3CB]">
                       ● Covered
                     </p>
+                  </div>
+                </div>
+
+                {/* Realistic Daily Income Stack Example */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F5F7FA] px-3.5 py-2.5 text-[11px] dark:border dark:border-[#242B40] dark:bg-[#121725]">
+                  <span className="font-semibold text-[#64708A] dark:text-[#8E9AB2]">
+                    How a {formatCurrency(selectedDaily, currency)} day stacks up:
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5 font-semibold tabular-nums">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[#161B2E] shadow-2xs dark:bg-[#1F2537] dark:text-[#F2F5FA]">
+                      Day job {formatCurrency(dayJobShare, currency)}
+                    </span>
+                    <span className="text-[#8B97AE]">+</span>
+                    <span className="rounded-full bg-[#E6F7F4] px-2.5 py-0.5 text-[#155E63] dark:bg-[#193338] dark:text-[#8CE3CB]">
+                      Uber / Delivery {formatCurrency(deliveryShare, currency)}
+                    </span>
+                    <span className="text-[#8B97AE]">+</span>
+                    <span className="rounded-full bg-[#EEF2FF] px-2.5 py-0.5 text-[#3156A8] dark:bg-[#20293E] dark:text-[#93B4FF]">
+                      Tips / Side {formatCurrency(otherShare, currency)}
+                    </span>
+                    <span className="text-[#8B97AE]">=</span>
+                    <span className="font-bold text-[#11684E] dark:text-[#8CE3CB]">
+                      {formatCurrency(selectedDaily, currency)}
+                    </span>
                   </div>
                 </div>
 
