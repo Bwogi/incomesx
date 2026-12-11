@@ -487,7 +487,18 @@ export function getYesterdayCheckIn(data: AppData, todayKey: string): DaySummary
   return null;
 }
 
-const KNOWN_SOURCES = ['Client', 'Gig / App', 'Cash', 'Card', 'Tips', 'Sales'] as const;
+const KNOWN_SOURCES = [
+  'Day Job',
+  'Uber / Lyft',
+  'Delivery',
+  'Client',
+  'Tips',
+  'Side Gig',
+  'Gig / App',
+  'Cash',
+  'Card',
+  'Sales',
+] as const;
 
 export function extractSourceLabel(note: string): string {
   const trimmed = note.trim();

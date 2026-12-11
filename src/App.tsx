@@ -30,7 +30,7 @@ import { useIncomeStore } from './hooks/useIncomeStore';
 import { useTheme } from './hooks/useTheme';
 import { useTodayKey } from './hooks/useTodayKey';
 import { LandingPage } from './components/landing/LandingPage';
-import { QuickSetupCard } from './components/onboarding/QuickSetupCard';
+import { SetupWizard } from './components/onboarding/SetupWizard';
 import { TodayTracker } from './components/tracker/TodayTracker';
 import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
 import { WeeklyReport } from './components/reports/WeeklyReport';
@@ -46,7 +46,7 @@ const PRIMARY_NAV: Array<{
   mobileLabel: string;
   icon: typeof LayoutGrid;
 }> = [
-  { key: 'today', label: 'Daily Tracker', mobileLabel: 'Home', icon: LayoutGrid },
+  { key: 'today', label: 'Today', mobileLabel: 'Today', icon: LayoutGrid },
   { key: 'weekly', label: 'Weekly Report', mobileLabel: 'Weekly', icon: BarChart3 },
   { key: 'monthly', label: 'Monthly Report', mobileLabel: 'Monthly', icon: CalendarRange },
   { key: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: Settings },
@@ -248,6 +248,20 @@ export function App() {
     );
   }
 
+  // Dedicated 15-second setup screen before entering the daily tracker
+  if (showOnboarding) {
+    return (
+      <SetupWizard
+        settings={data.settings}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onBackToLanding={handleOpenLanding}
+        onComplete={completeOnboarding}
+        onLoadSampleData={handleLoadSampleData}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F3F5F8] pb-24 transition-colors duration-200 md:pb-10 dark:bg-[#0D111C]">
       <div className="mx-auto flex max-w-[1380px] gap-5 px-3.5 pt-3 sm:px-5 sm:pt-4 md:gap-7 md:px-6">
@@ -434,15 +448,6 @@ export function App() {
                 </button>
               </div>
             </div>
-          )}
-
-          {/* First-Run 30-Second Setup Card */}
-          {activeTab === 'today' && showOnboarding && (
-            <QuickSetupCard
-              settings={data.settings}
-              onComplete={completeOnboarding}
-              onLoadSampleData={() => handleLoadSampleData()}
-            />
           )}
 
           {/* Yesterday Check-In Nudge (prevents forgotten unlogged days) */}
