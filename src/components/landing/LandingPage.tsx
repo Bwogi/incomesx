@@ -103,22 +103,25 @@ export function LandingPage({
         <div className="mx-auto max-w-2xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#B4E4E5]/80 bg-white/85 px-3.5 py-1 text-xs font-semibold text-[#155E63] shadow-xs backdrop-blur-sm dark:border-[#274B52] dark:bg-[#193338]/85 dark:text-[#8CE3CB]">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-[#8CE3CB]" />
-            <span className="tabular-nums">
-              {formatCurrency(selectedDaily, currency)}/day × 6 days ={' '}
-              {formatCurrency(weeklyGoal, currency)}/week
-            </span>
+            <span>Built for you · 6 workdays a week</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
-            Hit your daily floor.{' '}
-            <span className="bg-gradient-to-r from-[#1B7A7E] to-[#3156A8] bg-clip-text text-transparent dark:from-[#8CE3CB] dark:to-[#93B4FF]">
-              Track every missed dollar.
-            </span>
+            Wouldn’t it be nice to make{' '}
+            <span className="bg-gradient-to-r from-[#1B7A7E] to-[#3156A8] bg-clip-text text-transparent tabular-nums dark:from-[#8CE3CB] dark:to-[#93B4FF]">
+              {formatCurrency(monthlyGoal, currency)}
+            </span>{' '}
+            this month?
           </h1>
 
           <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-[#54607A] sm:text-base dark:text-[#98A4BC]">
-            Simple daily income tracking with a flexible day off, strict unmade balance ledgers,
-            and instant weekly &amp; monthly reports.
+            That’s just{' '}
+            <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
+              {formatCurrency(selectedDaily, currency)}/day
+            </strong>
+            , 6 days a week ({formatCurrency(weeklyGoal, currency)}/wk).{' '}
+            <strong className="font-semibold text-[#161B2E] dark:text-[#F2F5FA]">more2day</strong>{' '}
+            was built to keep you on that pace — and track every missed balance until you get there.
           </p>
 
           {/* Action Pills */}
@@ -131,7 +134,7 @@ export function LandingPage({
               <span>
                 {hasExistingData
                   ? 'Open My Tracker'
-                  : `Start with ${formatCurrency(selectedDaily, currency)}/day`}
+                  : `Start my ${formatCurrency(selectedDaily, currency)}/day plan`}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>
