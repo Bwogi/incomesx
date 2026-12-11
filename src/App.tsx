@@ -568,6 +568,10 @@ export function App() {
               />
             )}
           </main>
+
+          <footer className="no-print mt-8 pb-2 text-center text-xs text-[#7B879E] dark:text-[#6E7A94]">
+            more2day · Property of Odelabs LLC
+          </footer>
         </div>
       </div>
 

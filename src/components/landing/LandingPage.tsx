@@ -350,7 +350,7 @@ export function LandingPage({
 
       {/* Subtle 1-line Footer */}
       <footer className="relative z-10 mx-auto w-full max-w-4xl px-5 pb-5 text-center text-xs text-[#7B879E] sm:px-8 dark:text-[#6E7A94]">
-        Free &amp; private · Works offline (PWA) · Flexible day off · CSV &amp; PDF reports
+        Free &amp; private · Works offline (PWA) · Property of Odelabs LLC
       </footer>
     </div>
   );

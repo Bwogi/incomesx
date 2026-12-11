@@ -229,6 +229,10 @@ export function SetupWizard({
           </form>
         </div>
       </main>
+
+      <footer className="relative z-10 mx-auto w-full max-w-2xl px-5 pb-5 text-center text-xs text-[#7B879E] sm:px-6 dark:text-[#6E7A94]">
+        Property of Odelabs LLC
+      </footer>
     </div>
   );
 }
