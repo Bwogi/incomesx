@@ -47,6 +47,20 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     input.weekRestDayOverrides && typeof input.weekRestDayOverrides === 'object'
       ? input.weekRestDayOverrides
       : {};
+  const targetHistory = Array.isArray(input.targetHistory)
+    ? input.targetHistory
+        .filter(
+          (entry) =>
+            entry &&
+            typeof entry.effectiveFrom === 'string' &&
+            typeof entry.dailyMinimum === 'number' &&
+            entry.dailyMinimum > 0
+        )
+        .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+    : [];
+  const excusedDates = Array.isArray(input.excusedDates)
+    ? Array.from(new Set(input.excusedDates.filter((d): d is string => typeof d === 'string')))
+    : [];
   const hasLoggedEntries = Object.values(days).some(
     (d) => Array.isArray(d?.entries) && d.entries.length > 0
   );
@@ -63,6 +77,8 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     },
     days,
     weekRestDayOverrides,
+    targetHistory,
+    excusedDates,
     dismissedCheckInDate:
       typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,
   };

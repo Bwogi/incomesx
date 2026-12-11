@@ -162,6 +162,26 @@ export function useIncomeStore(todayKey: string) {
     [mutateWithUndo]
   );
 
+  const toggleExcusedDay = useCallback(
+    (dateKey: string) => {
+      const alreadyExcused = data.excusedDates?.includes(dateKey) ?? false;
+      mutateWithUndo(
+        (prev) => {
+          const current = prev.excusedDates ?? [];
+          const next = current.includes(dateKey)
+            ? current.filter((d) => d !== dateKey)
+            : [...current, dateKey];
+          return {
+            ...prev,
+            excusedDates: next,
+          };
+        },
+        alreadyExcused ? 'Removed excused day off' : 'Marked as excused day off'
+      );
+    },
+    [mutateWithUndo, data.excusedDates]
+  );
+
   const dismissCheckIn = useCallback((dateKey: string) => {
     setData((prev) => ({
       ...prev,
@@ -169,15 +189,57 @@ export function useIncomeStore(todayKey: string) {
     }));
   }, []);
 
-  const updateSettings = useCallback((settings: AppSettings) => {
-    setData((prev) => ({
-      ...prev,
-      settings: {
-        ...settings,
-        onboardingCompleted: true,
-      },
-    }));
-  }, []);
+  const updateSettings = useCallback(
+    (settings: AppSettings) => {
+      setData((prev) => {
+        let nextHistory = [...(prev.targetHistory ?? [])];
+        const minChanged = prev.settings.dailyMinimum !== settings.dailyMinimum;
+
+        if (minChanged) {
+          const loggedDates = Object.keys(prev.days)
+            .filter((k) => (prev.days[k]?.entries?.length ?? 0) > 0)
+            .sort();
+          const hasPastData = loggedDates.some((d) => d < todayKey);
+
+          if (hasPastData) {
+            // Preserve old rate for historical days before todayKey
+            if (nextHistory.length === 0) {
+              nextHistory.push({
+                effectiveFrom: loggedDates[0],
+                dailyMinimum: prev.settings.dailyMinimum,
+              });
+            }
+            const existingTodayIdx = nextHistory.findIndex((h) => h.effectiveFrom === todayKey);
+            if (existingTodayIdx >= 0) {
+              nextHistory[existingTodayIdx] = {
+                effectiveFrom: todayKey,
+                dailyMinimum: settings.dailyMinimum,
+              };
+            } else {
+              nextHistory.push({
+                effectiveFrom: todayKey,
+                dailyMinimum: settings.dailyMinimum,
+              });
+            }
+            nextHistory.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+          } else {
+            // No past logged data — update baseline cleanly
+            nextHistory = [];
+          }
+        }
+
+        return {
+          ...prev,
+          settings: {
+            ...settings,
+            onboardingCompleted: settings.onboardingCompleted ?? true,
+          },
+          targetHistory: nextHistory,
+        };
+      });
+    },
+    [todayKey]
+  );
 
   const completeOnboarding = useCallback((partial: Partial<AppSettings>) => {
     setData((prev) => ({
@@ -190,16 +252,23 @@ export function useIncomeStore(todayKey: string) {
     }));
   }, []);
 
-  const loadSampleData = useCallback(() => {
-    setData((prev) => {
-      const sample = buildSampleData(todayKey, {
-        ...prev.settings,
-        onboardingCompleted: true,
+  const loadSampleData = useCallback(
+    (overrideDailyMinimum?: number) => {
+      setData((prev) => {
+        const sample = buildSampleData(todayKey, {
+          ...prev.settings,
+          dailyMinimum:
+            typeof overrideDailyMinimum === 'number' && overrideDailyMinimum > 0
+              ? overrideDailyMinimum
+              : prev.settings.dailyMinimum,
+          onboardingCompleted: true,
+        });
+        return sample;
       });
-      return sample;
-    });
-    showToast('Sample data loaded', false);
-  }, [todayKey, showToast]);
+      showToast('Sample data loaded', false);
+    },
+    [todayKey, showToast]
+  );
 
   const importData = useCallback(
     (imported: AppData) => {
@@ -230,6 +299,7 @@ export function useIncomeStore(todayKey: string) {
     updateEntry,
     deleteEntry,
     setWeekRestDay,
+    toggleExcusedDay,
     dismissCheckIn,
     updateSettings,
     completeOnboarding,

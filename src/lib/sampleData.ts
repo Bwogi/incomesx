@@ -13,18 +13,18 @@ export function buildSampleData(todayKey: string, currentSettings: AppData['sett
 
   // Populate past 18 days up to today
   const samplePatterns: Array<{ ratio: number; notes: string[] }> = [
-    { ratio: 1.15, notes: ['Morning jobs', 'Afternoon client'] },
-    { ratio: 0.75, notes: ['Slow afternoon'] },
-    { ratio: 1.05, notes: ['Regular shift', 'Bonus tip'] },
-    { ratio: 1.35, notes: ['Full day', 'Rush order'] },
-    { ratio: 0.6, notes: ['Half day'] },
-    { ratio: 1.0, notes: ['Standard target hit'] },
-    { ratio: 1.2, notes: ['High demand day'] },
-    { ratio: 0.85, notes: ['Steady shift'] },
-    { ratio: 1.1, notes: ['Client milestone'] },
-    { ratio: 0.45, notes: ['Short session'] },
-    { ratio: 1.4, notes: ['Catch-up sprint', 'Extra job'] },
-    { ratio: 1.02, notes: ['Daily target met'] },
+    { ratio: 1.15, notes: ['Client — Morning retainer', 'Tips — Afternoon job'] },
+    { ratio: 0.75, notes: ['Gig / App — Slow afternoon'] },
+    { ratio: 1.05, notes: ['Client — Regular shift', 'Tips — Bonus tip'] },
+    { ratio: 1.35, notes: ['Sales — Full day', 'Client — Rush order'] },
+    { ratio: 0.6, notes: ['Cash — Half day'] },
+    { ratio: 1.0, notes: ['Card — Standard target hit'] },
+    { ratio: 1.2, notes: ['Gig / App — High demand day'] },
+    { ratio: 0.85, notes: ['Cash — Steady shift'] },
+    { ratio: 1.1, notes: ['Client — Milestone payment'] },
+    { ratio: 0.45, notes: ['Gig / App — Short session'] },
+    { ratio: 1.4, notes: ['Sales — Catch-up sprint', 'Card — Extra job'] },
+    { ratio: 1.02, notes: ['Client — Daily target met'] },
   ];
 
   // Move last week's rest day to Wednesday to showcase flexible rest days

@@ -22,6 +22,11 @@ export interface AppSettings {
   onboardingCompleted?: boolean;
 }
 
+export interface TargetHistoryEntry {
+  effectiveFrom: string; // YYYY-MM-DD (inclusive)
+  dailyMinimum: number;
+}
+
 export interface AppData {
   version: number;
   settings: AppSettings;
@@ -31,6 +36,14 @@ export interface AppData {
    * Allows a flexible rest day each week while defaulting to settings.defaultRestDay.
    */
   weekRestDayOverrides: Record<string, string>;
+  /**
+   * Effective-dated dailyMinimum history so raising/lowering your goal never rewrites past reports.
+   */
+  targetHistory?: TargetHistoryEntry[];
+  /**
+   * Extra excused days off (sick days, holidays, vacation) with $0 required target.
+   */
+  excusedDates?: string[];
   /**
    * Date key (YYYY-MM-DD) of a "Yesterday Check-In" nudge the user explicitly dismissed.
    */
@@ -43,13 +56,15 @@ export type DayStatus =
   | 'in_progress' // today workday & earned < target
   | 'upcoming' // future workday
   | 'rest' // rest day with $0 earned
-  | 'rest_bonus'; // rest day with >$0 earned
+  | 'rest_bonus' // rest day with >$0 earned
+  | 'excused'; // sick/holiday day off
 
 export interface DaySummary {
   date: string;
   weekday: Weekday;
   weekStartKey: string;
   isRestDay: boolean;
+  isExcusedDay: boolean;
   isToday: boolean;
   isPast: boolean;
   isFuture: boolean;
@@ -177,4 +192,22 @@ export interface MonthSummary {
   hitRate: number; // 0-100
   missedDays: DaySummary[];
   weekSlices: MonthWeekSlice[];
+}
+
+export interface SourceBreakdownItem {
+  source: string;
+  total: number;
+  count: number;
+  percent: number; // 0-100
+}
+
+export interface AllTimeSummary {
+  firstLoggedDate: string | null;
+  totalDaysTracked: number;
+  totalEarned: number;
+  grossShortfall: number;
+  totalSurplus: number;
+  cumulativeNetBalance: number;
+  daysHit: number;
+  daysShortfall: number;
 }

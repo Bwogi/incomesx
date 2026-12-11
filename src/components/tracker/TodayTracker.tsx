@@ -18,6 +18,7 @@ interface TodayTrackerProps {
   onUpdateEntry: (dateKey: string, entryId: string, amount: number, note: string) => void;
   onDeleteEntry: (dateKey: string, entryId: string) => void;
   onSetWeekRestDay: (weekStartKey: string, restDayDate: string) => void;
+  onToggleExcusedDay: (dateKey: string) => void;
   onJumpToReports: (tab: 'weekly' | 'monthly') => void;
 }
 
@@ -32,13 +33,15 @@ export function TodayTracker({
   onUpdateEntry,
   onDeleteEntry,
   onSetWeekRestDay,
+  onToggleExcusedDay,
   onJumpToReports,
 }: TodayTrackerProps) {
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
 
-  const amountStillNeededForDay = selectedDay.isRestDay
-    ? 0
-    : Math.max(0, Math.round((selectedDay.target - selectedDay.earned) * 100) / 100);
+  const amountStillNeededForDay =
+    selectedDay.isRestDay || selectedDay.isExcusedDay
+      ? 0
+      : Math.max(0, Math.round((selectedDay.target - selectedDay.earned) * 100) / 100);
 
   const dayPct =
     selectedDay.target > 0
@@ -219,6 +222,7 @@ export function TodayTracker({
           amountStillNeededForDay={amountStillNeededForDay}
           onSelectDate={onSelectDate}
           onToggleRestDay={handleToggleRestDay}
+          onToggleExcusedDay={() => onToggleExcusedDay(selectedDate)}
         />
 
         <QuickLogForm

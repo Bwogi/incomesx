@@ -60,6 +60,13 @@ export function StatusBadge({
           Rest Bonus +{formatCurrency(surplus, currency)}
         </span>
       );
+    case 'excused':
+      return (
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-indigo-500/12 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 dark:bg-indigo-300" />
+          {compact ? 'Excused' : 'Excused Day Off'}
+        </span>
+      );
     case 'upcoming':
       return (
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-500/8 px-2.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-white/8 dark:text-slate-400">

@@ -83,6 +83,9 @@ export function WeekStrip({
           } else if (day.status === 'in_progress') {
             toneClass =
               'border-[#F1D89F] bg-[#FDF2D6] hover:bg-[#FAE7B8] dark:border-[#5D4C2D] dark:bg-[#3A3122] dark:hover:bg-[#473B28]';
+          } else if (day.isExcusedDay) {
+            toneClass =
+              'border-indigo-200/80 bg-indigo-50/70 hover:bg-indigo-100/70 dark:border-indigo-500/30 dark:bg-indigo-500/12 dark:hover:bg-indigo-500/20';
           } else if (day.isRestDay) {
             toneClass =
               'border-dashed border-slate-300 bg-transparent hover:bg-[#F5F7FA] dark:border-[#343E57] dark:hover:bg-[#1F2537]';
@@ -92,11 +95,15 @@ export function WeekStrip({
             ? day.earned > 0
               ? formatCompactCurrency(day.earned, currency, true)
               : 'Off'
-            : day.earned > 0
-              ? formatCompactCurrency(day.earned, currency)
-              : day.isPast
-                ? `-${formatCompactCurrency(day.shortfall, currency)}`
-                : '—';
+            : day.isExcusedDay
+              ? day.earned > 0
+                ? formatCompactCurrency(day.earned, currency, true)
+                : 'Exc'
+              : day.earned > 0
+                ? formatCompactCurrency(day.earned, currency)
+                : day.isPast
+                  ? `-${formatCompactCurrency(day.shortfall, currency)}`
+                  : '—';
 
           return (
             <button

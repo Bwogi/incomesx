@@ -6,7 +6,8 @@ import {
   Scale,
   TrendingUp,
 } from 'lucide-react';
-import type { AppData, MonthSummary } from '../../types';
+import type { AllTimeSummary, AppData, MonthSummary } from '../../types';
+import { computeSourceBreakdown } from '../../lib/calculator';
 import {
   formatCurrency,
   formatShortDate,
@@ -17,12 +18,15 @@ import { buildMonthReportCsv, buildMonthTextSummary, triggerDownload } from '../
 import { KpiCard } from '../ui/KpiCard';
 import { ProgressRing } from '../ui/ProgressRing';
 import { ReportHeader } from '../ui/ReportHeader';
+import { AllTimeBalanceCard } from './AllTimeBalanceCard';
 import { MonthlyCalendarGrid } from './MonthlyCalendarGrid';
+import { SourceBreakdownCard } from './SourceBreakdownCard';
 
 interface MonthlyReportProps {
   data: AppData;
   todayKey: string;
   monthSummary: MonthSummary;
+  allTimeSummary: AllTimeSummary;
   onChangeMonth: (year: number, month: number) => void;
   onEditDay: (dateKey: string) => void;
   onJumpToWeek: (weekStartKey: string) => void;
@@ -33,6 +37,7 @@ export function MonthlyReport({
   data,
   todayKey,
   monthSummary,
+  allTimeSummary,
   onChangeMonth,
   onEditDay,
   onJumpToWeek,
@@ -176,12 +181,20 @@ export function MonthlyReport({
         />
       </section>
 
+      <AllTimeBalanceCard summary={allTimeSummary} currency={cur} />
+
       <MonthlyCalendarGrid
         monthSummary={monthSummary}
         dailyMinimum={dailyMinimum}
         weekStartsOn={weekStartsOn}
         currency={cur}
         onEditDay={onEditDay}
+      />
+
+      <SourceBreakdownCard
+        items={computeSourceBreakdown(monthSummary.days)}
+        currency={cur}
+        periodLabel={monthSummary.label}
       />
 
       {/* Week-by-Week Breakdown */}

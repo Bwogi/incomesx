@@ -1,0 +1,310 @@
+import { useState } from 'react';
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarRange,
+  LayoutGrid,
+  Moon,
+  Plus,
+  Settings,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
+import type { ThemeMode } from '../../hooks/useTheme';
+import { formatCurrency } from '../../lib/dates';
+import { ProgressRing } from '../ui/ProgressRing';
+
+interface LandingPageProps {
+  theme: ThemeMode;
+  currency: string;
+  initialDailyMinimum: number;
+  hasExistingData: boolean;
+  onToggleTheme: () => void;
+  onLaunchApp: (dailyMinimum?: number) => void;
+  onTryDemo: (dailyMinimum?: number) => void;
+}
+
+const DAILY_OPTIONS = [150, 200, 300, 400, 500];
+
+const MINI_BARS = [
+  { label: 'M', height: 86, tone: 'hit' as const },
+  { label: 'T', height: 56, tone: 'short' as const },
+  { label: 'W', height: 78, tone: 'hit' as const },
+  { label: 'T', height: 94, tone: 'hit' as const },
+  { label: 'F', height: 76, tone: 'hit' as const },
+  { label: 'S', height: 64, tone: 'today' as const },
+  { label: 'S', height: 0, tone: 'off' as const },
+];
+
+export function LandingPage({
+  theme,
+  currency,
+  initialDailyMinimum,
+  hasExistingData,
+  onToggleTheme,
+  onLaunchApp,
+  onTryDemo,
+}: LandingPageProps) {
+  const [selectedDaily, setSelectedDaily] = useState<number>(initialDailyMinimum || 300);
+
+  const weeklyGoal = selectedDaily * 6;
+  const monthlyGoal = selectedDaily * 26;
+  const sampleEarned = Math.round(weeklyGoal * 0.74);
+  const sampleMissed = Math.round(selectedDaily * 0.25);
+  const sampleSurplus = Math.round(selectedDaily * 0.35);
+  const sampleNet = sampleSurplus - sampleMissed;
+
+  return (
+    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#F3F5F8] text-[#161B2E] transition-colors duration-200 dark:bg-[#0D111C] dark:text-[#F2F5FA]">
+      {/* Subtle Ambient Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-[380px] max-w-4xl rounded-full bg-gradient-to-r from-[#8CE3CB]/30 via-[#93B4FF]/25 to-[#F9E6BE]/35 blur-3xl dark:from-[#8CE3CB]/12 dark:via-[#4F74C9]/15 dark:to-[#193338]/25"
+      />
+
+      {/* Floating Pill Header */}
+      <header className="relative z-20 mx-auto w-full max-w-4xl px-5 pt-5 sm:px-8 sm:pt-6">
+        <div className="flex items-center justify-between gap-3 rounded-full border border-white/80 bg-white/80 px-3 py-2 shadow-sm backdrop-blur-md dark:border-[#262E43] dark:bg-[#171C2B]/85">
+          <div className="flex min-w-0 items-center gap-2.5 pl-1">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] dark:bg-[#1F273B]">
+              <Plus className="h-4 w-4 stroke-[3]" />
+            </div>
+            <span className="truncate text-sm font-extrabold tracking-tight">
+              Income Stabilizer
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-[#F5F7FA] text-[#1E2438] transition hover:bg-slate-200/70 dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#2A334B]"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onLaunchApp()}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+            >
+              <span>{hasExistingData ? 'Open App' : 'Launch App'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Centered Editorial Hero + Sleek App Showcase */}
+      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-5 sm:px-8 sm:py-6">
+        {/* Centered Copy */}
+        <div className="mx-auto max-w-2xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#B4E4E5]/80 bg-white/85 px-3.5 py-1 text-xs font-semibold text-[#155E63] shadow-xs backdrop-blur-sm dark:border-[#274B52] dark:bg-[#193338]/85 dark:text-[#8CE3CB]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-[#8CE3CB]" />
+            <span className="tabular-nums">
+              {formatCurrency(selectedDaily, currency)}/day × 6 days ={' '}
+              {formatCurrency(weeklyGoal, currency)}/week
+            </span>
+          </div>
+
+          <h1 className="mt-4 text-3xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
+            Hit your daily floor.{' '}
+            <span className="bg-gradient-to-r from-[#1B7A7E] to-[#3156A8] bg-clip-text text-transparent dark:from-[#8CE3CB] dark:to-[#93B4FF]">
+              Track every missed dollar.
+            </span>
+          </h1>
+
+          <p className="mx-auto mt-3.5 max-w-lg text-sm leading-relaxed text-[#54607A] sm:text-base dark:text-[#98A4BC]">
+            Simple daily income tracking with a flexible day off, strict unmade balance ledgers,
+            and instant weekly &amp; monthly reports.
+          </p>
+
+          {/* Action Pills */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => onLaunchApp(selectedDaily)}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#1E2438] px-6 text-sm font-semibold text-white shadow-md transition hover:scale-[1.01] hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+            >
+              <span>
+                {hasExistingData
+                  ? 'Open My Tracker'
+                  : `Start with ${formatCurrency(selectedDaily, currency)}/day`}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onTryDemo(selectedDaily)}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white px-5 text-sm font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
+            >
+              <Sparkles className="h-4 w-4 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+              Try Demo
+            </button>
+          </div>
+        </div>
+
+        {/* Sleek Live App Preview Frame (mirrors actual dashboard UI!) */}
+        <div className="mt-6 w-full sm:mt-7">
+          <div className="surface-card rounded-[28px] border border-slate-200/80 bg-white/95 p-3.5 shadow-xl backdrop-blur-sm sm:p-5 dark:border-[#262E43] dark:bg-[#171C2B]/95">
+            {/* Interactive Goal Switcher Strip inside Showcase */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 dark:border-[#242B40]">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+                <span className="ml-1.5 text-xs font-semibold text-[#64708A] dark:text-[#8E9AB2]">
+                  Live preview · Pick your daily minimum
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1">
+                {DAILY_OPTIONS.map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setSelectedDaily(amt)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold tabular-nums transition ${
+                      selectedDaily === amt
+                        ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
+                        : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#A0ADC6] dark:hover:bg-[#29324A]'
+                    }`}
+                  >
+                    {formatCurrency(amt, currency)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Mini App Shell: Slim Navy Rail + Pastel KPI Strip + Mini Chart */}
+            <div className="flex gap-3.5 sm:gap-4">
+              {/* Decorative Mini Navy Pill Sidebar (sm+) */}
+              <div className="hidden w-12 shrink-0 flex-col items-center justify-between rounded-[24px] bg-[#22293F] py-3.5 sm:flex dark:bg-[#121725]">
+                <div className="flex flex-col items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#8CE3CB] text-[#182032]">
+                    <LayoutGrid className="h-4 w-4" />
+                  </div>
+                  <BarChart3 className="h-4 w-4 text-[#8C98B5]" />
+                  <CalendarRange className="h-4 w-4 text-[#8C98B5]" />
+                </div>
+                <Settings className="h-4 w-4 text-[#8C98B5]" />
+              </div>
+
+              {/* Preview Body */}
+              <div className="min-w-0 flex-1 space-y-3">
+                {/* 4 Pastel Tiles */}
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                  <div className="rounded-2xl bg-[#F9E6BE] p-3 dark:border dark:border-[#52452E] dark:bg-[#3A3122]">
+                    <p className="text-[10px] font-medium text-[#5C5340] dark:text-[#C5B99E]">
+                      Unmade
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-rose-700 tabular-nums dark:text-rose-300">
+                      -{formatCurrency(sampleMissed, currency)}
+                    </p>
+                    <p className="text-[10px] text-[#5C5340] dark:text-[#C5B99E]">1 missed day</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#D7E3FA] p-3 dark:border dark:border-[#303E5E] dark:bg-[#20293E]">
+                    <p className="text-[10px] font-medium text-[#354B7A] dark:text-[#A3B9E6]">
+                      Monthly (26d)
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
+                      {formatCurrency(monthlyGoal, currency)}
+                    </p>
+                    <p className="text-[10px] text-[#354B7A] dark:text-[#A3B9E6]">Target pace</p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1.5 rounded-2xl bg-[#CCEFEF] p-3 dark:border dark:border-[#274B52] dark:bg-[#193338]">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-medium text-[#155E63] dark:text-[#9FD3D7]">
+                        Weekly (6d)
+                      </p>
+                      <p className="mt-1 truncate text-lg font-bold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
+                        {formatCurrency(sampleEarned, currency)}
+                      </p>
+                      <p className="text-[10px] text-[#155E63] tabular-nums dark:text-[#8CE3CB]">
+                        / {formatCurrency(weeklyGoal, currency)}
+                      </p>
+                    </div>
+                    <div className="hidden shrink-0 md:block">
+                      <ProgressRing percent={74} label="74%" size={42} strokeWidth={4} />
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#DFEEC7] p-3 dark:border dark:border-[#364B33] dark:bg-[#243222]">
+                    <p className="text-[10px] font-medium text-[#36522C] dark:text-[#A8CFA0]">
+                      Net balance
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-[#11684E] tabular-nums dark:text-[#8CE3CB]">
+                      {formatCurrency(sampleNet, currency, true)}
+                    </p>
+                    <p className="text-[10px] font-semibold text-[#11684E] dark:text-[#8CE3CB]">
+                      ● Covered
+                    </p>
+                  </div>
+                </div>
+
+                {/* Compact 7-Day Bar Visualization */}
+                <div className="rounded-2xl bg-[#F5F7FA] px-4 py-3 dark:border dark:border-[#242B40] dark:bg-[#121725]">
+                  <div className="mb-2 flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[#161B2E] dark:text-[#F2F5FA]">
+                      This week vs. {formatCurrency(selectedDaily, currency)}/day floor
+                    </span>
+                    <span className="font-medium text-[#64708A] dark:text-[#8E9AB2]">
+                      5 / 6 days on track
+                    </span>
+                  </div>
+
+                  <div className="relative flex h-16 items-end gap-2 pt-2">
+                    <div
+                      className="pointer-events-none absolute right-0 left-0 border-t border-dashed border-[#2C8E89]/70 dark:border-[#78DAC8]/70"
+                      style={{ bottom: '70%' }}
+                    />
+                    {MINI_BARS.map((bar, idx) => (
+                      <div
+                        key={`${bar.label}-${idx}`}
+                        className="flex h-full flex-1 flex-col items-center justify-end"
+                      >
+                        <div className="flex h-full w-full max-w-[34px] flex-col justify-end rounded-t-md bg-slate-200/50 dark:bg-[#1E2436]">
+                          {bar.tone === 'short' && (
+                            <div
+                              className="w-full rounded-t-md border border-b-0 border-dashed border-rose-300 bg-rose-200/70 dark:border-rose-400/40 dark:bg-rose-500/20"
+                              style={{ height: `${70 - bar.height}%` }}
+                            />
+                          )}
+                          <div
+                            className={`w-full ${
+                              bar.tone === 'off'
+                                ? 'bg-transparent'
+                                : bar.tone === 'hit'
+                                  ? 'rounded-t-md bg-[#3F949C] dark:bg-[#52BAC0]'
+                                  : bar.tone === 'today'
+                                    ? 'rounded-t-md bg-amber-400 dark:bg-amber-400/90'
+                                    : 'bg-rose-500/85 dark:bg-rose-400/85'
+                            }`}
+                            style={{ height: `${bar.height}%` }}
+                          />
+                        </div>
+                        <span className="mt-1 text-[10px] font-semibold text-[#64708A] dark:text-[#8E9AB2]">
+                          {bar.tone === 'off' ? 'Off' : bar.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Subtle 1-line Footer */}
+      <footer className="relative z-10 mx-auto w-full max-w-4xl px-5 pb-5 text-center text-xs text-[#7B879E] sm:px-8 dark:text-[#6E7A94]">
+        Free &amp; private · Works offline (PWA) · Flexible day off · CSV &amp; PDF reports
+      </footer>
+    </div>
+  );
+}

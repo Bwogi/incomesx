@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeAllTimeSummary,
   computeDaySummary,
   computeMonthSummary,
+  computeSourceBreakdown,
   computeWeekSummary,
   computeWorkdayStreak,
   createInitialAppData,
@@ -162,5 +164,65 @@ describe('Income Stabilizer calculator', () => {
     // Dismissing yesterday clears the nudge
     data.dismissedCheckInDate = '2026-12-09';
     expect(getYesterdayCheckIn(data, '2026-12-10')).toBeNull();
+  });
+
+  it('preserves historical daily targets via targetHistory when dailyMinimum changes later', () => {
+    let data = createInitialAppData({ dailyMinimum: 350 });
+    data.targetHistory = [
+      { effectiveFrom: '2026-12-01', dailyMinimum: 300 },
+      { effectiveFrom: '2026-12-10', dailyMinimum: 350 },
+    ];
+    // Dec 8 earned $300 under old $300 target -> should remain Hit with $0 shortfall
+    data = addIncome(data, '2026-12-08', 300);
+    // Dec 10 earned $300 under new $350 target -> $50 remaining today
+    data = addIncome(data, '2026-12-10', 300);
+
+    const pastDay = computeDaySummary('2026-12-08', data, '2026-12-10');
+    const today = computeDaySummary('2026-12-10', data, '2026-12-10');
+
+    expect(pastDay.target).toBe(300);
+    expect(pastDay.status).toBe('hit');
+    expect(pastDay.shortfall).toBe(0);
+
+    expect(today.target).toBe(350);
+    expect(today.status).toBe('in_progress');
+    expect(today.todayRemaining).toBe(50);
+  });
+
+  it('handles excused sick/holiday days without creating shortfalls or breaking streaks', () => {
+    let data = createInitialAppData();
+    // Mon Dec 7: $300 (hit), Tue Dec 8: Excused Off ($0), Wed Dec 9: $320 (hit)
+    data = addIncome(data, '2026-12-07', 300);
+    data = addIncome(data, '2026-12-09', 320);
+    data.excusedDates = ['2026-12-08'];
+
+    const tue = computeDaySummary('2026-12-08', data, '2026-12-10');
+    expect(tue.isExcusedDay).toBe(true);
+    expect(tue.target).toBe(0);
+    expect(tue.shortfall).toBe(0);
+    expect(tue.status).toBe('excused');
+    expect(computeWorkdayStreak(data, '2026-12-10')).toBe(2);
+  });
+
+  it('computes income source breakdown and all-time carryover balance accurately', () => {
+    let data = createInitialAppData();
+    // Week 1: Mon Dec 7 $200 (-$100 shortfall), Tue Dec 8 $420 (+$120 surplus)
+    data = addIncome(data, '2026-12-07', 200, 'Client — Design sprint');
+    data = addIncome(data, '2026-12-08', 300, 'Client — Retainer');
+    data = addIncome(data, '2026-12-08', 120, 'Tips — Bonus');
+
+    const week = computeWeekSummary('2026-12-07', data, '2026-12-09');
+    const sources = computeSourceBreakdown(week.days);
+    expect(sources).toEqual([
+      { source: 'Client', total: 500, count: 2, percent: 81 },
+      { source: 'Tips', total: 120, count: 1, percent: 19 },
+    ]);
+
+    const allTime = computeAllTimeSummary(data, '2026-12-09');
+    expect(allTime.firstLoggedDate).toBe('2026-12-07');
+    expect(allTime.totalEarned).toBe(620);
+    expect(allTime.grossShortfall).toBe(100);
+    expect(allTime.totalSurplus).toBe(120);
+    expect(allTime.cumulativeNetBalance).toBe(20);
   });
 });

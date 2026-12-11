@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   CalendarRange,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { AppSettings } from './types';
 import {
+  computeAllTimeSummary,
   computeDaySummary,
   computeMonthSummary,
   computeWeekSummary,
@@ -20,7 +21,6 @@ import {
 } from './lib/calculator';
 import {
   formatCurrency,
-  getTodayKey,
   getWeekStartKey,
   MONTH_NAMES,
   parseDateKey,
@@ -28,6 +28,8 @@ import {
 } from './lib/dates';
 import { useIncomeStore } from './hooks/useIncomeStore';
 import { useTheme } from './hooks/useTheme';
+import { useTodayKey } from './hooks/useTodayKey';
+import { LandingPage } from './components/landing/LandingPage';
 import { QuickSetupCard } from './components/onboarding/QuickSetupCard';
 import { TodayTracker } from './components/tracker/TodayTracker';
 import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
@@ -58,7 +60,7 @@ function getTimeGreeting(name?: string): string {
 }
 
 export function App() {
-  const todayKey = getTodayKey();
+  const todayKey = useTodayKey();
   const todayDate = parseDateKey(todayKey);
   const { theme, setTheme, toggleTheme } = useTheme();
 
@@ -73,6 +75,7 @@ export function App() {
     updateEntry,
     deleteEntry,
     setWeekRestDay,
+    toggleExcusedDay,
     dismissCheckIn,
     updateSettings,
     completeOnboarding,
@@ -82,6 +85,22 @@ export function App() {
   } = useIncomeStore(todayKey);
 
   const [activeTab, setActiveTab] = useState<TabKey>('today');
+  const [viewMode, setViewMode] = useState<'landing' | 'app'>(() => {
+    if (typeof window !== 'undefined') {
+      if (window.location.hash === '#app') return 'app';
+      if (window.location.hash === '#landing') return 'landing';
+    }
+    return hasAnyData || data.settings.onboardingCompleted ? 'app' : 'landing';
+  });
+
+  useEffect(() => {
+    function syncHash() {
+      if (window.location.hash === '#landing') setViewMode('landing');
+      else if (window.location.hash === '#app') setViewMode('app');
+    }
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
   const [reportWeekStart, setReportWeekStart] = useState<string>(() =>
     getWeekStartKey(todayKey, data.settings.weekStartsOn)
@@ -141,13 +160,18 @@ export function App() {
     [data, todayKey]
   );
 
+  const allTimeSummary = useMemo(
+    () => computeAllTimeSummary(data, todayKey),
+    [data, todayKey]
+  );
+
   function handleUpdateSettings(settings: AppSettings) {
     updateSettings(settings);
     setReportWeekStart(getWeekStartKey(selectedDate, settings.weekStartsOn));
   }
 
-  function handleLoadSampleData() {
-    loadSampleData();
+  function handleLoadSampleData(overrideDailyMinimum?: number) {
+    loadSampleData(overrideDailyMinimum);
     setSelectedDate(todayKey);
     setReportWeekStart(getWeekStartKey(todayKey, data.settings.weekStartsOn));
     setReportMonth({
@@ -155,6 +179,37 @@ export function App() {
       month: todayDate.getMonth(),
     });
     setActiveTab('today');
+    setViewMode('app');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '#app');
+    }
+  }
+
+  function handleLaunchApp(chosenDailyMinimum?: number) {
+    if (
+      typeof chosenDailyMinimum === 'number' &&
+      chosenDailyMinimum > 0 &&
+      chosenDailyMinimum !== data.settings.dailyMinimum &&
+      !hasAnyData
+    ) {
+      updateSettings({
+        ...data.settings,
+        dailyMinimum: chosenDailyMinimum,
+        onboardingCompleted: false,
+      });
+    }
+    setViewMode('app');
+    setActiveTab('today');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '#app');
+    }
+  }
+
+  function handleOpenLanding() {
+    setViewMode('landing');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '#landing');
+    }
   }
 
   function handleEditDayFromReport(dateKey: string) {
@@ -179,6 +234,20 @@ export function App() {
   const formattedTopDate = `${WEEKDAY_NAMES_FULL[todayDate.getDay()]} ${todayDate.getDate()} ${MONTH_NAMES[todayDate.getMonth()]}`;
   const showOnboarding = !data.settings.onboardingCompleted && !hasAnyData;
 
+  if (viewMode === 'landing') {
+    return (
+      <LandingPage
+        theme={theme}
+        currency={cur}
+        initialDailyMinimum={dailyMinimum}
+        hasExistingData={hasAnyData}
+        onToggleTheme={toggleTheme}
+        onLaunchApp={handleLaunchApp}
+        onTryDemo={handleLoadSampleData}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F3F5F8] pb-24 transition-colors duration-200 md:pb-10 dark:bg-[#0D111C]">
       <div className="mx-auto flex max-w-[1380px] gap-5 px-3.5 pt-3 sm:px-5 sm:pt-4 md:gap-7 md:px-6">
@@ -186,11 +255,9 @@ export function App() {
         <aside className="no-print sticky top-4 hidden h-[calc(100vh-2rem)] shrink-0 flex-col items-center gap-4 md:flex">
           <button
             type="button"
-            onClick={() => {
-              setSelectedDate(todayKey);
-              setActiveTab('today');
-            }}
-            title="Income Stabilizer"
+            onClick={handleOpenLanding}
+            title="Income Stabilizer — Overview"
+            aria-label="Income Stabilizer overview"
             className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] shadow-md transition hover:scale-[1.03] dark:bg-[#1B2234]"
           >
             <Plus className="h-6 w-6 stroke-[3]" />
@@ -266,9 +333,14 @@ export function App() {
           {/* Top Utility Bar */}
           <header className="no-print mb-5 flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] md:hidden dark:bg-[#1B2234]">
+              <button
+                type="button"
+                onClick={handleOpenLanding}
+                aria-label="Income Stabilizer overview"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] md:hidden dark:bg-[#1B2234]"
+              >
                 <Plus className="h-4 w-4 stroke-[3]" />
-              </div>
+              </button>
               <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 dark:bg-[#8CE3CB]" />
               <span className="truncate text-xs font-medium text-[#54607A] sm:text-sm dark:text-[#98A4BC]">
                 {formattedTopDate}
@@ -316,9 +388,11 @@ export function App() {
                   {currentWeekLive.daysHit} of {currentWeekLive.workdaysTotal} workdays hit ·{' '}
                   {todayLive.isRestDay
                     ? 'Today is your scheduled rest day'
-                    : todayLive.todayRemaining > 0
-                      ? `${formatCurrency(todayLive.todayRemaining, cur)} left for today’s ${formatCurrency(dailyMinimum, cur)} minimum`
-                      : `Today’s ${formatCurrency(dailyMinimum, cur)} minimum complete`}
+                    : todayLive.isExcusedDay
+                      ? 'Today is marked as an excused day off'
+                      : todayLive.todayRemaining > 0
+                        ? `${formatCurrency(todayLive.todayRemaining, cur)} left for today’s ${formatCurrency(dailyMinimum, cur)} minimum`
+                        : `Today’s ${formatCurrency(dailyMinimum, cur)} minimum complete`}
                 </p>
               </div>
 
@@ -326,7 +400,7 @@ export function App() {
                 {!hasAnyData ? (
                   <button
                     type="button"
-                    onClick={handleLoadSampleData}
+                    onClick={() => handleLoadSampleData()}
                     className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
                   >
                     <Sparkles className="h-3.5 w-3.5 text-[#1B7A7E] dark:text-[#8CE3CB]" />
@@ -367,7 +441,7 @@ export function App() {
             <QuickSetupCard
               settings={data.settings}
               onComplete={completeOnboarding}
-              onLoadSampleData={handleLoadSampleData}
+              onLoadSampleData={() => handleLoadSampleData()}
             />
           )}
 
@@ -395,6 +469,7 @@ export function App() {
                 onUpdateEntry={updateEntry}
                 onDeleteEntry={deleteEntry}
                 onSetWeekRestDay={setWeekRestDay}
+                onToggleExcusedDay={toggleExcusedDay}
                 onJumpToReports={(tab) => {
                   if (tab === 'weekly') {
                     setReportWeekStart(selectedWeekStartKey);
@@ -424,6 +499,7 @@ export function App() {
                 data={data}
                 todayKey={todayKey}
                 monthSummary={reportMonthSummary}
+                allTimeSummary={allTimeSummary}
                 onChangeMonth={(year, month) => setReportMonth({ year, month })}
                 onEditDay={handleEditDayFromReport}
                 onJumpToWeek={handleJumpToWeekFromMonth}
@@ -437,7 +513,7 @@ export function App() {
                 theme={theme}
                 onSetTheme={setTheme}
                 onUpdateSettings={handleUpdateSettings}
-                onLoadSampleData={handleLoadSampleData}
+                onLoadSampleData={() => handleLoadSampleData()}
                 onImportData={importData}
                 onResetAllData={resetAllData}
               />

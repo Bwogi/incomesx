@@ -8,10 +8,12 @@ import {
   WEEKDAY_NAMES_SHORT,
 } from '../../lib/dates';
 import { buildWeekReportCsv, buildWeekTextSummary, triggerDownload } from '../../lib/export';
+import { computeSourceBreakdown } from '../../lib/calculator';
 import { KpiCard } from '../ui/KpiCard';
 import { ProgressRing } from '../ui/ProgressRing';
 import { ReportHeader } from '../ui/ReportHeader';
 import { StatusBadge } from '../ui/StatusBadge';
+import { SourceBreakdownCard } from './SourceBreakdownCard';
 import { WeeklyBarChart } from './WeeklyBarChart';
 
 interface WeeklyReportProps {
@@ -170,6 +172,12 @@ export function WeeklyReport({
         onEditDay={onEditDay}
       />
 
+      <SourceBreakdownCard
+        items={computeSourceBreakdown(weekSummary.days)}
+        currency={cur}
+        periodLabel={formatWeekRange(weekSummary.weekStartKey)}
+      />
+
       {/* Day-by-Day Weekly Ledger: Mobile Cards + Desktop Table */}
       <section className="surface-card overflow-hidden rounded-[24px] border border-slate-200/70 bg-white dark:border-[#262E43] dark:bg-[#171C2B]">
         <div className="border-b border-slate-100 px-4 py-4 sm:px-6 dark:border-[#242B40]">
@@ -313,7 +321,7 @@ export function WeeklyReport({
                     )}
                   </td>
                   <td className="hidden px-3 py-3.5 text-[#64708A] lg:table-cell lg:px-4 dark:text-[#8E9AB2]">
-                    {day.isRestDay ? 'Rest Day' : 'Workday'}
+                    {day.isRestDay ? 'Rest Day' : day.isExcusedDay ? 'Excused Off' : 'Workday'}
                   </td>
                   <td className="px-3 py-3.5 text-right text-[#64708A] tabular-nums lg:px-4 dark:text-[#8E9AB2]">
                     {formatCurrency(day.target, cur)}

@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Coffee,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ interface DayProgressCardProps {
   amountStillNeededForDay: number;
   onSelectDate: (dateKey: string) => void;
   onToggleRestDay: () => void;
+  onToggleExcusedDay: () => void;
 }
 
 export function DayProgressCard({
@@ -28,6 +30,7 @@ export function DayProgressCard({
   amountStillNeededForDay,
   onSelectDate,
   onToggleRestDay,
+  onToggleExcusedDay,
 }: DayProgressCardProps) {
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = settings;
 
@@ -65,20 +68,38 @@ export function DayProgressCard({
             </h2>
           </div>
 
-          {workdaysPerWeek < 7 && (
-            <button
-              type="button"
-              onClick={onToggleRestDay}
-              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
-                selectedDay.isRestDay
-                  ? 'border-[#8CE3CB]/60 bg-[#E6F7F4] text-[#11684E] dark:border-[#8CE3CB]/40 dark:bg-[#1B3A3A] dark:text-[#8CE3CB]'
-                  : 'border-slate-200/80 bg-[#F5F7FA] text-[#4C5870] hover:bg-[#ECEFF5] dark:border-[#2C354D] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#283047]'
-              }`}
-            >
-              <Coffee className="h-3.5 w-3.5" />
-              {selectedDay.isRestDay ? 'Switch to Workday' : 'Set as Day Off'}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {workdaysPerWeek < 7 && (
+              <button
+                type="button"
+                onClick={onToggleRestDay}
+                className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                  selectedDay.isRestDay
+                    ? 'border-[#8CE3CB]/60 bg-[#E6F7F4] text-[#11684E] dark:border-[#8CE3CB]/40 dark:bg-[#1B3A3A] dark:text-[#8CE3CB]'
+                    : 'border-slate-200/80 bg-[#F5F7FA] text-[#4C5870] hover:bg-[#ECEFF5] dark:border-[#2C354D] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#283047]'
+                }`}
+              >
+                <Coffee className="h-3.5 w-3.5" />
+                {selectedDay.isRestDay ? 'Switch to Workday' : 'Set as Day Off'}
+              </button>
+            )}
+
+            {!selectedDay.isRestDay && (
+              <button
+                type="button"
+                onClick={onToggleExcusedDay}
+                title="Sick day or holiday (sets target to $0 without moving your regular day off)"
+                className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition ${
+                  selectedDay.isExcusedDay
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-500/20 dark:text-indigo-200'
+                    : 'border-slate-200/80 bg-white text-[#64708A] hover:bg-[#F5F7FA] dark:border-[#2C354D] dark:bg-[#171C2B] dark:text-[#9AA6BE] dark:hover:bg-[#1F2537]'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {selectedDay.isExcusedDay ? 'Excused Off' : 'Sick / Holiday'}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Earned vs Target */}
@@ -100,11 +121,11 @@ export function DayProgressCard({
           </div>
 
           <div className="rounded-2xl bg-[#F5F7FA] px-4 py-2.5 sm:bg-transparent sm:p-0 sm:text-right dark:bg-[#1F2537] sm:dark:bg-transparent">
-            {selectedDay.isRestDay ? (
+            {selectedDay.isRestDay || selectedDay.isExcusedDay ? (
               <>
                 <p className="text-xs text-[#64708A] dark:text-[#8E9AB2]">Required Minimum</p>
                 <p className="mt-0.5 text-base font-bold text-[#1B7A7E] sm:text-lg dark:text-[#8CE3CB]">
-                  {formatCurrency(0, cur)} (Rest Day)
+                  {formatCurrency(0, cur)} ({selectedDay.isExcusedDay ? 'Excused Off' : 'Rest Day'})
                 </p>
               </>
             ) : amountStillNeededForDay > 0 ? (
@@ -139,7 +160,7 @@ export function DayProgressCard({
         </div>
 
         {/* Daily Progress Track */}
-        {!selectedDay.isRestDay && (
+        {!selectedDay.isRestDay && !selectedDay.isExcusedDay && (
           <div className="mt-5">
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#ECEFF5] dark:bg-[#232A3E]">
               <div

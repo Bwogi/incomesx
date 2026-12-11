@@ -207,7 +207,8 @@ export function SettingsView({
                 />
               </div>
               <p className="mt-1 text-xs text-[#7B879E] dark:text-[#7E8BA3]">
-                Default is {currencySymbol || '$'}300/day.
+                Default is {currencySymbol || '$'}300/day. Changes apply from today forward so past
+                reports stay accurate.
               </p>
             </div>
 

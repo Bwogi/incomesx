@@ -80,6 +80,9 @@ export function MonthlyCalendarGrid({
           } else if (day.status === 'in_progress') {
             boxStyle =
               'border-[#F1D89F] bg-[#FDF2D6] hover:bg-[#FAE7B8] dark:border-[#5D4C2D] dark:bg-[#3A3122] dark:hover:bg-[#473B28]';
+          } else if (day.isExcusedDay) {
+            boxStyle =
+              'border-indigo-200/80 bg-indigo-50/70 hover:bg-indigo-100/70 dark:border-indigo-500/30 dark:bg-indigo-500/12 dark:hover:bg-indigo-500/20';
           } else if (day.isRestDay) {
             boxStyle =
               'border-dashed border-slate-300 bg-transparent hover:bg-[#F5F7FA] dark:border-[#343E57] dark:hover:bg-[#1E2436]';
@@ -100,9 +103,9 @@ export function MonthlyCalendarGrid({
                 <span className="text-[11px] font-bold text-[#161B2E] tabular-nums sm:text-xs dark:text-[#F2F5FA]">
                   {dayNum}
                 </span>
-                {day.isRestDay && (
+                {(day.isRestDay || day.isExcusedDay) && (
                   <span className="rounded-full bg-slate-200/80 px-1 text-[8px] font-semibold uppercase text-[#4C5870] sm:px-1.5 sm:text-[9px] dark:bg-white/10 dark:text-[#A0ADC6]">
-                    Off
+                    {day.isExcusedDay ? 'Exc' : 'Off'}
                   </span>
                 )}
               </div>

@@ -30,7 +30,7 @@ function daysToCsvRows(days: DaySummary[]): string[] {
     return [
       d.date,
       WEEKDAY_NAMES_SHORT[d.weekday],
-      d.isRestDay ? 'Rest Day' : 'Workday',
+      d.isRestDay ? 'Rest Day' : d.isExcusedDay ? 'Excused Off' : 'Workday',
       d.target.toFixed(2),
       d.earned.toFixed(2),
       d.shortfall.toFixed(2),

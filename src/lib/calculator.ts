@@ -1,9 +1,11 @@
 import type {
+  AllTimeSummary,
   AppData,
   AppSettings,
   DaySummary,
   MonthSummary,
   MonthWeekSlice,
+  SourceBreakdownItem,
   WeekSummary,
 } from '../types';
 import {
@@ -33,7 +35,29 @@ export function createInitialAppData(settings: Partial<AppSettings> = {}): AppDa
     settings: { ...DEFAULT_SETTINGS, ...settings },
     days: {},
     weekRestDayOverrides: {},
+    targetHistory: [],
+    excusedDates: [],
   };
+}
+
+/**
+ * Resolves the active dailyMinimum for a specific date using effective-dated targetHistory
+ * so changing your daily minimum in the future never rewrites past weeks/months.
+ */
+export function getDailyMinimumForDate(dateKey: string, data: AppData): number {
+  const history = data.targetHistory;
+  if (!history || history.length === 0) {
+    return roundMoney(data.settings.dailyMinimum);
+  }
+  let resolved = history[0].dailyMinimum;
+  for (const item of history) {
+    if (item.effectiveFrom <= dateKey) {
+      resolved = item.dailyMinimum;
+    } else {
+      break;
+    }
+  }
+  return roundMoney(resolved);
 }
 
 export function roundMoney(value: number): number {
@@ -95,6 +119,7 @@ export function computeDaySummary(
   const weekStartKey = getWeekStartKey(dateKey, data.settings.weekStartsOn);
   const restDayDate = getRestDayForWeek(weekStartKey, data);
   const isRestDay = restDayDate !== '' && dateKey === restDayDate;
+  const isExcusedDay = !isRestDay && (data.excusedDates?.includes(dateKey) ?? false);
   const weekday = getWeekday(dateKey);
 
   const isToday = dateKey === todayKey;
@@ -103,7 +128,7 @@ export function computeDaySummary(
 
   const entries = data.days[dateKey]?.entries ?? [];
   const earned = roundMoney(entries.reduce((sum, e) => sum + e.amount, 0));
-  const target = isRestDay ? 0 : roundMoney(data.settings.dailyMinimum);
+  const target = isRestDay || isExcusedDay ? 0 : getDailyMinimumForDate(dateKey, data);
 
   if (isRestDay) {
     return {
@@ -111,6 +136,7 @@ export function computeDaySummary(
       weekday,
       weekStartKey,
       isRestDay: true,
+      isExcusedDay: false,
       isToday,
       isPast,
       isFuture,
@@ -125,6 +151,27 @@ export function computeDaySummary(
     };
   }
 
+  if (isExcusedDay) {
+    return {
+      date: dateKey,
+      weekday,
+      weekStartKey,
+      isRestDay: false,
+      isExcusedDay: true,
+      isToday,
+      isPast,
+      isFuture,
+      target: 0,
+      earned,
+      entries,
+      shortfall: 0,
+      todayRemaining: 0,
+      surplus: earned,
+      netDelta: earned,
+      status: 'excused',
+    };
+  }
+
   if (earned >= target && target > 0) {
     const surplus = roundMoney(earned - target);
     return {
@@ -132,6 +179,7 @@ export function computeDaySummary(
       weekday,
       weekStartKey,
       isRestDay: false,
+      isExcusedDay: false,
       isToday,
       isPast,
       isFuture,
@@ -153,6 +201,7 @@ export function computeDaySummary(
       weekday,
       weekStartKey,
       isRestDay: false,
+      isExcusedDay: false,
       isToday: false,
       isPast: true,
       isFuture: false,
@@ -174,6 +223,7 @@ export function computeDaySummary(
       weekday,
       weekStartKey,
       isRestDay: false,
+      isExcusedDay: false,
       isToday: true,
       isPast: false,
       isFuture: false,
@@ -194,6 +244,7 @@ export function computeDaySummary(
     weekday,
     weekStartKey,
     isRestDay: false,
+    isExcusedDay: false,
     isToday: false,
     isPast: false,
     isFuture: true,
@@ -218,7 +269,7 @@ export function computeWeekSummary(
   const restDayDate = getRestDayForWeek(weekStartKey, data);
   const days = weekDates.map((d) => computeDaySummary(d, data, todayKey));
 
-  const workdays = days.filter((d) => !d.isRestDay);
+  const workdays = days.filter((d) => !d.isRestDay && !d.isExcusedDay);
   const weeklyTarget = roundMoney(workdays.reduce((s, d) => s + d.target, 0));
   const totalEarned = roundMoney(days.reduce((s, d) => s + d.earned, 0));
 
@@ -285,7 +336,7 @@ export function computeMonthSummary(
   const monthDates = getMonthDates(year, month);
   const days = monthDates.map((d) => computeDaySummary(d, data, todayKey));
 
-  const workdays = days.filter((d) => !d.isRestDay);
+  const workdays = days.filter((d) => !d.isRestDay && !d.isExcusedDay);
   const restDaysTotal = days.length - workdays.length;
   const monthlyTarget = roundMoney(workdays.reduce((s, d) => s + d.target, 0));
   const totalEarned = roundMoney(days.reduce((s, d) => s + d.earned, 0));
@@ -328,7 +379,7 @@ export function computeMonthSummary(
 
   const weekSlices: MonthWeekSlice[] = Array.from(sliceMap.entries()).map(
     ([weekStartKey, sliceDays]) => {
-      const sliceWorkdays = sliceDays.filter((d) => !d.isRestDay);
+      const sliceWorkdays = sliceDays.filter((d) => !d.isRestDay && !d.isExcusedDay);
       const sliceEarned = roundMoney(sliceDays.reduce((s, d) => s + d.earned, 0));
       const sliceTarget = roundMoney(sliceWorkdays.reduce((s, d) => s + d.target, 0));
       const sliceShortfall = roundMoney(sliceDays.reduce((s, d) => s + d.shortfall, 0));
@@ -396,7 +447,7 @@ export function computeWorkdayStreak(data: AppData, todayKey: string, maxLookbac
     const dateKey = addDays(todayKey, -offset);
     const summary = computeDaySummary(dateKey, data, todayKey);
 
-    if (summary.isRestDay) {
+    if (summary.isRestDay || summary.isExcusedDay) {
       continue;
     }
 
@@ -430,8 +481,110 @@ export function getYesterdayCheckIn(data: AppData, todayKey: string): DaySummary
   if (data.dismissedCheckInDate === yesterdayKey) return null;
 
   const yesterday = computeDaySummary(yesterdayKey, data, todayKey);
-  if (!yesterday.isRestDay && yesterday.earned === 0) {
+  if (!yesterday.isRestDay && !yesterday.isExcusedDay && yesterday.earned === 0) {
     return yesterday;
   }
   return null;
+}
+
+const KNOWN_SOURCES = ['Client', 'Gig / App', 'Cash', 'Card', 'Tips', 'Sales'] as const;
+
+export function extractSourceLabel(note: string): string {
+  const trimmed = note.trim();
+  if (!trimmed) return 'General';
+
+  const dashIdx = trimmed.indexOf(' — ');
+  if (dashIdx > 0) {
+    return trimmed.slice(0, dashIdx).trim();
+  }
+
+  const lower = trimmed.toLowerCase();
+  for (const tag of KNOWN_SOURCES) {
+    if (lower === tag.toLowerCase() || lower.startsWith(`${tag.toLowerCase()} `)) {
+      return tag;
+    }
+  }
+
+  return 'General';
+}
+
+export function computeSourceBreakdown(days: DaySummary[]): SourceBreakdownItem[] {
+  const totals = new Map<string, { total: number; count: number }>();
+  let grandTotal = 0;
+
+  for (const day of days) {
+    for (const entry of day.entries) {
+      const source = extractSourceLabel(entry.note);
+      const current = totals.get(source) ?? { total: 0, count: 0 };
+      current.total = roundMoney(current.total + entry.amount);
+      current.count += 1;
+      totals.set(source, current);
+      grandTotal = roundMoney(grandTotal + entry.amount);
+    }
+  }
+
+  if (grandTotal <= 0) return [];
+
+  return Array.from(totals.entries())
+    .map(([source, stat]) => ({
+      source,
+      total: stat.total,
+      count: stat.count,
+      percent: Math.round((stat.total / grandTotal) * 100),
+    }))
+    .sort((a, b) => b.total - a.total);
+}
+
+/**
+ * Computes cumulative all-time balance from the user's earliest logged date through todayKey
+ * so cross-week deficits and surplus paybacks are visible in one place.
+ */
+export function computeAllTimeSummary(data: AppData, todayKey: string): AllTimeSummary {
+  const loggedDates = Object.keys(data.days)
+    .filter((k) => (data.days[k]?.entries?.length ?? 0) > 0 && k <= todayKey)
+    .sort();
+
+  if (loggedDates.length === 0) {
+    return {
+      firstLoggedDate: null,
+      totalDaysTracked: 0,
+      totalEarned: 0,
+      grossShortfall: 0,
+      totalSurplus: 0,
+      cumulativeNetBalance: 0,
+      daysHit: 0,
+      daysShortfall: 0,
+    };
+  }
+
+  const firstLoggedDate = loggedDates[0];
+  let totalDaysTracked = 0;
+  let totalEarned = 0;
+  let grossShortfall = 0;
+  let totalSurplus = 0;
+  let daysHit = 0;
+  let daysShortfall = 0;
+
+  let cursor = firstLoggedDate;
+  for (let i = 0; i < 730 && cursor <= todayKey; i++) {
+    const day = computeDaySummary(cursor, data, todayKey);
+    totalDaysTracked++;
+    totalEarned = roundMoney(totalEarned + day.earned);
+    grossShortfall = roundMoney(grossShortfall + day.shortfall);
+    totalSurplus = roundMoney(totalSurplus + day.surplus);
+    if (day.status === 'hit') daysHit++;
+    if (day.status === 'shortfall') daysShortfall++;
+    cursor = addDays(cursor, 1);
+  }
+
+  return {
+    firstLoggedDate,
+    totalDaysTracked,
+    totalEarned,
+    grossShortfall,
+    totalSurplus,
+    cumulativeNetBalance: roundMoney(totalSurplus - grossShortfall),
+    daysHit,
+    daysShortfall,
+  };
 }
