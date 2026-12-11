@@ -225,4 +225,12 @@ describe('more2day calculator', () => {
     expect(allTime.totalSurplus).toBe(120);
     expect(allTime.cumulativeNetBalance).toBe(20);
   });
+
+  it('uses the full $1,800 weekly target when dailyMinimum is $300 even if stale targetHistory exists with no entries', () => {
+    const data = createInitialAppData({ dailyMinimum: 300 });
+    data.targetHistory = [{ effectiveFrom: '2026-12-01', dailyMinimum: 200 }];
+
+    const week = computeWeekSummary('2026-12-07', data, '2026-12-10');
+    expect(week.weeklyTarget).toBe(1800);
+  });
 });

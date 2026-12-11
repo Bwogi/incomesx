@@ -66,6 +66,14 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
   const hasLoggedEntries = Object.values(days).some(
     (d) => Array.isArray(d?.entries) && d.entries.length > 0
   );
+  const isSampleData = input.isSampleData === true;
+  const cleanTargetHistory =
+    hasLoggedEntries &&
+    !isSampleData &&
+    targetHistory.length > 0 &&
+    targetHistory[targetHistory.length - 1].dailyMinimum === settings.dailyMinimum
+      ? targetHistory
+      : [];
 
   return {
     version: 1,
@@ -79,11 +87,11 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     },
     days,
     weekRestDayOverrides,
-    targetHistory,
+    targetHistory: cleanTargetHistory,
     excusedDates,
     dismissedCheckInDate:
       typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,
-    isSampleData: input.isSampleData === true,
+    isSampleData,
   };
 }
 

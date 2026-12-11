@@ -135,9 +135,11 @@ export function useIncomeStore(todayKey: string) {
           } else {
             nextDays[dateKey] = { date: dateKey, entries: filtered };
           }
+          const hasRemainingEntries = Object.keys(nextDays).length > 0;
           return {
             ...prev,
             days: nextDays,
+            targetHistory: hasRemainingEntries ? prev.targetHistory : [],
           };
         },
         'Entry removed'
@@ -192,40 +194,37 @@ export function useIncomeStore(todayKey: string) {
   const updateSettings = useCallback(
     (settings: AppSettings) => {
       setData((prev) => {
-        let nextHistory = [...(prev.targetHistory ?? [])];
+        const loggedDates = prev.isSampleData
+          ? []
+          : Object.keys(prev.days)
+              .filter((k) => (prev.days[k]?.entries?.length ?? 0) > 0)
+              .sort();
+        const hasPastData = loggedDates.some((d) => d < todayKey);
         const minChanged = prev.settings.dailyMinimum !== settings.dailyMinimum;
 
-        if (minChanged) {
-          const loggedDates = Object.keys(prev.days)
-            .filter((k) => (prev.days[k]?.entries?.length ?? 0) > 0)
-            .sort();
-          const hasPastData = loggedDates.some((d) => d < todayKey);
+        let nextHistory = hasPastData ? [...(prev.targetHistory ?? [])] : [];
 
-          if (hasPastData) {
-            // Preserve old rate for historical days before todayKey
-            if (nextHistory.length === 0) {
-              nextHistory.push({
-                effectiveFrom: loggedDates[0],
-                dailyMinimum: prev.settings.dailyMinimum,
-              });
-            }
-            const existingTodayIdx = nextHistory.findIndex((h) => h.effectiveFrom === todayKey);
-            if (existingTodayIdx >= 0) {
-              nextHistory[existingTodayIdx] = {
-                effectiveFrom: todayKey,
-                dailyMinimum: settings.dailyMinimum,
-              };
-            } else {
-              nextHistory.push({
-                effectiveFrom: todayKey,
-                dailyMinimum: settings.dailyMinimum,
-              });
-            }
-            nextHistory.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
-          } else {
-            // No past logged data — update baseline cleanly
-            nextHistory = [];
+        if (minChanged && hasPastData) {
+          // Preserve old rate for historical days before todayKey
+          if (nextHistory.length === 0) {
+            nextHistory.push({
+              effectiveFrom: loggedDates[0],
+              dailyMinimum: prev.settings.dailyMinimum,
+            });
           }
+          const existingTodayIdx = nextHistory.findIndex((h) => h.effectiveFrom === todayKey);
+          if (existingTodayIdx >= 0) {
+            nextHistory[existingTodayIdx] = {
+              effectiveFrom: todayKey,
+              dailyMinimum: settings.dailyMinimum,
+            };
+          } else {
+            nextHistory.push({
+              effectiveFrom: todayKey,
+              dailyMinimum: settings.dailyMinimum,
+            });
+          }
+          nextHistory.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
         }
 
         return {
@@ -241,22 +240,28 @@ export function useIncomeStore(todayKey: string) {
     [todayKey]
   );
 
-  const completeOnboarding = useCallback((partial: Partial<AppSettings>) => {
-    setData((prev) => {
-      const nextSettings = {
-        ...prev.settings,
-        ...partial,
-        onboardingCompleted: true,
-      };
-      if (prev.isSampleData) {
-        return createInitialAppData(nextSettings);
-      }
-      return {
-        ...prev,
-        settings: nextSettings,
-      };
-    });
-  }, []);
+  const completeOnboarding = useCallback(
+    (partial: Partial<AppSettings>) => {
+      setData((prev) => {
+        const nextSettings = {
+          ...prev.settings,
+          ...partial,
+          onboardingCompleted: true,
+        };
+        const hasAnyRealEntries =
+          !prev.isSampleData &&
+          Object.values(prev.days).some((d) => d.entries.length > 0);
+        if (!hasAnyRealEntries) {
+          return createInitialAppData(nextSettings);
+        }
+        return {
+          ...prev,
+          settings: nextSettings,
+        };
+      });
+    },
+    []
+  );
 
   const loadSampleData = useCallback(
     (overrideDailyMinimum?: number) => {

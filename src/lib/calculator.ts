@@ -43,12 +43,25 @@ export function createInitialAppData(settings: Partial<AppSettings> = {}): AppDa
 /**
  * Resolves the active dailyMinimum for a specific date using effective-dated targetHistory
  * so changing your daily minimum in the future never rewrites past weeks/months.
+ * Automatically falls back to settings.dailyMinimum if no real entries exist or history is out of sync.
  */
 export function getDailyMinimumForDate(dateKey: string, data: AppData): number {
+  const currentMin = roundMoney(data.settings.dailyMinimum);
   const history = data.targetHistory;
-  if (!history || history.length === 0) {
-    return roundMoney(data.settings.dailyMinimum);
+  if (!history || history.length === 0 || data.isSampleData) {
+    return currentMin;
   }
+
+  const hasAnyLogged = Object.values(data.days).some((d) => d.entries.length > 0);
+  if (!hasAnyLogged) {
+    return currentMin;
+  }
+
+  // If the latest history entry doesn't match settings.dailyMinimum, history is stale — use currentMin
+  if (roundMoney(history[history.length - 1].dailyMinimum) !== currentMin) {
+    return currentMin;
+  }
+
   let resolved = history[0].dailyMinimum;
   for (const item of history) {
     if (item.effectiveFrom <= dateKey) {
