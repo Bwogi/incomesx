@@ -157,7 +157,7 @@ export function SetupWizard({
                     value={dailyInput}
                     onChange={(e) => setDailyInput(e.target.value)}
                     aria-label="Custom daily minimum"
-                    className="h-10 w-full rounded-full border border-slate-200 bg-[#F5F7FA] pl-8 pr-4 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] focus:bg-white sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                    className="h-10 w-full rounded-full border border-slate-200 bg-[#F5F7FA] pl-8 pr-4 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
                   />
                 </div>
               </div>
@@ -203,7 +203,7 @@ export function SetupWizard({
                 placeholder="e.g., Alex"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                className="mt-2 h-11 w-full rounded-2xl border border-slate-200 bg-[#F5F7FA] px-4 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] focus:bg-white sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB]"
+                className="mt-2 h-11 w-full rounded-2xl border border-slate-200 bg-[#F5F7FA] px-4 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB]"
               />
             </div>
 

@@ -181,7 +181,7 @@ export function SettingsView({
               placeholder="e.g., Alex"
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
-              className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] focus:bg-white sm:max-w-xs sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB]"
+              className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:max-w-xs sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB]"
             />
           </div>
 
@@ -205,7 +205,7 @@ export function SettingsView({
                   inputMode="decimal"
                   value={dailyMin}
                   onChange={(e) => setDailyMin(e.target.value)}
-                  className="h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] pl-9 pr-4 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] focus:bg-white dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                  className="h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] pl-9 pr-4 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
                 />
               </div>
               <p className="mt-1 text-xs text-[#7B879E] dark:text-[#7E8BA3]">
@@ -225,7 +225,7 @@ export function SettingsView({
                 id="workdays-select"
                 value={workdays}
                 onChange={(e) => setWorkdays(Number(e.target.value))}
-                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
               >
                 <option value={6}>6 days a week (1 flexible rest day)</option>
                 <option value={7}>7 days a week (no rest day)</option>
@@ -247,7 +247,7 @@ export function SettingsView({
                 value={defaultRestDay}
                 disabled={workdays >= 7}
                 onChange={(e) => setDefaultRestDay(Number(e.target.value) as Weekday)}
-                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white disabled:opacity-50 sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] disabled:opacity-50 sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
               >
                 {WEEKDAY_NAMES_FULL.map((name, idx) => (
                   <option key={name} value={idx}>
@@ -268,7 +268,7 @@ export function SettingsView({
                 id="week-start-select"
                 value={weekStartsOn}
                 onChange={(e) => setWeekStartsOn(Number(e.target.value) as 0 | 1)}
-                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
               >
                 <option value={1}>Monday (Mon – Sun)</option>
                 <option value={0}>Sunday (Sun – Sat)</option>
