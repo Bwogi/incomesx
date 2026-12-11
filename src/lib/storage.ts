@@ -1,11 +1,13 @@
 import type { AppData } from '../types';
 import { createInitialAppData, DEFAULT_SETTINGS } from './calculator';
 
-const STORAGE_KEY = 'income-stabilizer:data:v1';
+const STORAGE_KEY = 'more2day:data:v1';
+const LEGACY_STORAGE_KEY = 'income-stabilizer:data:v1';
 
 export function loadAppData(): AppData {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return createInitialAppData();
     const parsed = JSON.parse(raw) as Partial<AppData>;
     return normalizeAppData(parsed);

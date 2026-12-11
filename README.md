@@ -1,4 +1,6 @@
-# Income Stabilizer
+# more2day
+
+Live app: https://more2day.vercel.app/
 
 A responsive, offline-capable Progressive Web App (PWA) designed to help daily earners consistently hit a set daily minimum across **6 workdays a week** (default **\$300/day → \$1,800/week**) and track every unmade daily balance in weekly and monthly reports.
 

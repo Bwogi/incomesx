@@ -256,8 +256,8 @@ export function App() {
           <button
             type="button"
             onClick={handleOpenLanding}
-            title="Income Stabilizer — Overview"
-            aria-label="Income Stabilizer overview"
+            title="more2day — Overview"
+            aria-label="more2day overview"
             className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] shadow-md transition hover:scale-[1.03] dark:bg-[#1B2234]"
           >
             <Plus className="h-6 w-6 stroke-[3]" />
@@ -336,7 +336,7 @@ export function App() {
               <button
                 type="button"
                 onClick={handleOpenLanding}
-                aria-label="Income Stabilizer overview"
+                aria-label="more2day overview"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] md:hidden dark:bg-[#1B2234]"
               >
                 <Plus className="h-4 w-4 stroke-[3]" />

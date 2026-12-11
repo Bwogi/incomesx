@@ -70,7 +70,7 @@ export function LandingPage({
               <Plus className="h-4 w-4 stroke-[3]" />
             </div>
             <span className="truncate text-sm font-extrabold tracking-tight">
-              Income Stabilizer
+              more2day
             </span>
           </div>
 

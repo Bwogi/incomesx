@@ -1,4 +1,4 @@
-const CACHE_NAME = 'income-stabilizer-v2';
+const CACHE_NAME = 'more2day-v1';
 const APP_SHELL = [
   '/',
   '/index.html',

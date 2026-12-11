@@ -48,7 +48,7 @@ export function WeeklyReport({
   function handleExportCsv() {
     const csv = buildWeekReportCsv(weekSummary);
     triggerDownload(
-      `income-stabilizer-week-${weekSummary.weekStartKey}.csv`,
+      `more2day-week-${weekSummary.weekStartKey}.csv`,
       csv,
       'text/csv;charset=utf-8'
     );

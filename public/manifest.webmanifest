@@ -1,6 +1,6 @@
 {
-  "name": "Income Stabilizer",
-  "short_name": "IncomeStabilizer",
+  "name": "more2day",
+  "short_name": "more2day",
   "description": "Track your daily income minimum across 6 workdays a week, monitor unmade daily balances, and review weekly & monthly reports.",
   "start_url": "/",
   "display": "standalone",
