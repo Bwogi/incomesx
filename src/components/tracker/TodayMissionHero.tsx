@@ -215,7 +215,7 @@ export function TodayMissionHero({
                     value={goalDraft}
                     onChange={(e) => setGoalDraft(e.target.value)}
                     aria-label="New daily minimum"
-                    className="h-8 w-full rounded-full border border-slate-200 bg-white pl-6 pr-2.5 text-base font-bold text-[#161B2E] tabular-nums outline-none sm:text-xs dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA]"
+                    className="h-8 w-full rounded-full border border-slate-200 bg-white pl-6 pr-2.5 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] sm:text-xs dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
                   />
                 </div>
                 {[150, 200, 300, 400].map((preset) => (
@@ -410,7 +410,7 @@ export function TodayMissionHero({
                     if (errorMsg) setErrorMsg('');
                   }}
                   aria-label="Income amount"
-                  className="h-12 w-full rounded-2xl border border-slate-200/90 bg-white pl-8 pr-3 text-xl font-bold text-[#161B2E] tabular-nums outline-none transition focus:border-[#1E2438] dark:border-[#2A3248] dark:bg-[#1C2233] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                  className="h-12 w-full rounded-2xl border border-slate-200/90 bg-white pl-8 pr-3 text-xl font-bold text-[#161B2E] tabular-nums outline-none transition placeholder:text-[#8B97AE] focus:border-[#1E2438] dark:border-[#2A3248] dark:bg-[#1C2233] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
                 />
               </div>
 
@@ -421,7 +421,7 @@ export function TodayMissionHero({
                 value={noteInput}
                 onChange={(e) => setNoteInput(e.target.value)}
                 aria-label="Optional note"
-                className="h-12 w-full rounded-2xl border border-slate-200/90 bg-white px-3.5 text-base text-[#161B2E] outline-none transition placeholder:text-[#8B97AE] focus:border-[#1E2438] sm:col-span-7 sm:text-sm dark:border-[#2A3248] dark:bg-[#1C2233] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB]"
+                className="h-12 w-full rounded-2xl border border-slate-200/90 bg-white px-3.5 text-base text-[#161B2E] outline-none transition placeholder:text-[#8B97AE] focus:border-[#1E2438] sm:col-span-7 sm:text-sm dark:border-[#2A3248] dark:bg-[#1C2233] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
               />
             </div>
 

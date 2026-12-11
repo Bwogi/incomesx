@@ -301,7 +301,7 @@ export function SettingsView({
                 value={currencySymbol}
                 onChange={(e) => setCurrencySymbol(e.target.value)}
                 aria-label="Custom currency symbol"
-                className="h-[38px] w-16 rounded-full border border-slate-200/90 bg-[#F5F7FA] px-2.5 text-center text-base font-bold text-[#161B2E] outline-none focus:border-[#1E2438] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                className="h-[38px] w-16 rounded-full border border-slate-200/90 bg-[#F5F7FA] px-2.5 text-center text-base font-bold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
               />
             </div>
           </div>

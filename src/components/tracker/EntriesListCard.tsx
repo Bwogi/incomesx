@@ -94,7 +94,7 @@ export function EntriesListCard({
                             value={editAmount}
                             onChange={(e) => setEditAmount(e.target.value)}
                             aria-label="Edit entry amount"
-                            className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-6 pr-2 text-base font-bold text-[#161B2E] tabular-nums outline-none sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA]"
+                            className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-6 pr-2 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
                           />
                         </div>
                         <input
@@ -103,7 +103,7 @@ export function EntriesListCard({
                           onChange={(e) => setEditNote(e.target.value)}
                           placeholder="Note"
                           aria-label="Edit entry note"
-                          className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-base text-[#161B2E] outline-none sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA]"
+                          className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
                         />
                       </div>
                       <div className="flex justify-end gap-1.5">
