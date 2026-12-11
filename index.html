@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#f3f5f8" />
     <meta
       name="description"
       content="Track your daily income minimum across 6 workdays a week with missed balance tracking and weekly & monthly reports."
     />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="more2day" />
@@ -16,9 +17,62 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>more2day — Daily Target & Shortfall Tracker</title>
+    <!-- Pre-paint theme detection prevents white flash on iOS dark-mode launch -->
+    <script>
+      (function () {
+        try {
+          var saved =
+            localStorage.getItem('more2day:theme') ||
+            localStorage.getItem('income-stabilizer:theme');
+          var isDark =
+            saved === 'dark' ||
+            (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#0D111C');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      #boot-splash {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: #f3f5f8;
+        color: #161b2e;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      .dark #boot-splash {
+        background: #0d111c;
+        color: #f2f5fa;
+      }
+      #boot-badge {
+        width: 56px;
+        height: 56px;
+        border-radius: 9999px;
+        background: #22293f;
+        color: #8ce3cb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        font-weight: 800;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+      }
+    </style>
   </head>
   <body class="bg-[#F3F5F8] text-[#161B2E] antialiased transition-colors duration-200 selection:bg-[#8CE3CB]/40 selection:text-[#161B2E] dark:bg-[#0D111C] dark:text-[#F2F5FA]">
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-splash">
+        <div id="boot-badge">+</div>
+        <div style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em;">more2day</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

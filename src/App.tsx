@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   CalendarRange,
@@ -35,10 +35,25 @@ import { SetupWizard } from './components/onboarding/SetupWizard';
 import { LogIncomeModal } from './components/tracker/LogIncomeModal';
 import { TodayTracker } from './components/tracker/TodayTracker';
 import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
-import { WeeklyReport } from './components/reports/WeeklyReport';
-import { MonthlyReport } from './components/reports/MonthlyReport';
-import { SettingsView } from './components/settings/SettingsView';
 import { Toast } from './components/ui/Toast';
+
+const WeeklyReport = lazy(() =>
+  import('./components/reports/WeeklyReport').then((m) => ({ default: m.WeeklyReport }))
+);
+const MonthlyReport = lazy(() =>
+  import('./components/reports/MonthlyReport').then((m) => ({ default: m.MonthlyReport }))
+);
+const SettingsView = lazy(() =>
+  import('./components/settings/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+
+function TabFallback() {
+  return (
+    <div className="flex min-h-[240px] items-center justify-center rounded-[24px] border border-slate-200/70 bg-white/80 text-xs font-semibold text-[#64708A] dark:border-[#262E43] dark:bg-[#171C2B]/80 dark:text-[#8E9AB2]">
+      Loading…
+    </div>
+  );
+}
 
 type TabKey = 'today' | 'weekly' | 'monthly' | 'settings';
 
@@ -531,41 +546,47 @@ export function App() {
             )}
 
             {activeTab === 'weekly' && (
-              <WeeklyReport
-                data={data}
-                todayKey={todayKey}
-                currentWeekStartKey={currentWeekStartKey}
-                weekSummary={reportWeekSummary}
-                onChangeWeek={setReportWeekStart}
-                onEditDay={handleEditDayFromReport}
-                onNotify={(msg) => showToast(msg, false)}
-              />
+              <Suspense fallback={<TabFallback />}>
+                <WeeklyReport
+                  data={data}
+                  todayKey={todayKey}
+                  currentWeekStartKey={currentWeekStartKey}
+                  weekSummary={reportWeekSummary}
+                  onChangeWeek={setReportWeekStart}
+                  onEditDay={handleEditDayFromReport}
+                  onNotify={(msg) => showToast(msg, false)}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'monthly' && (
-              <MonthlyReport
-                data={data}
-                todayKey={todayKey}
-                monthSummary={reportMonthSummary}
-                allTimeSummary={allTimeSummary}
-                onChangeMonth={(year, month) => setReportMonth({ year, month })}
-                onEditDay={handleEditDayFromReport}
-                onJumpToWeek={handleJumpToWeekFromMonth}
-                onNotify={(msg) => showToast(msg, false)}
-              />
+              <Suspense fallback={<TabFallback />}>
+                <MonthlyReport
+                  data={data}
+                  todayKey={todayKey}
+                  monthSummary={reportMonthSummary}
+                  allTimeSummary={allTimeSummary}
+                  onChangeMonth={(year, month) => setReportMonth({ year, month })}
+                  onEditDay={handleEditDayFromReport}
+                  onJumpToWeek={handleJumpToWeekFromMonth}
+                  onNotify={(msg) => showToast(msg, false)}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'settings' && (
-              <SettingsView
-                data={data}
-                theme={theme}
-                onSetTheme={setTheme}
-                onUpdateSettings={handleUpdateSettings}
-                onLoadSampleData={() => handleLoadSampleData()}
-                onClearSampleData={clearSampleData}
-                onImportData={importData}
-                onResetAllData={resetAllData}
-              />
+              <Suspense fallback={<TabFallback />}>
+                <SettingsView
+                  data={data}
+                  theme={theme}
+                  onSetTheme={setTheme}
+                  onUpdateSettings={handleUpdateSettings}
+                  onLoadSampleData={() => handleLoadSampleData()}
+                  onClearSampleData={clearSampleData}
+                  onImportData={importData}
+                  onResetAllData={resetAllData}
+                />
+              </Suspense>
             )}
           </main>
 
