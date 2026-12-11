@@ -83,6 +83,7 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     excusedDates,
     dismissedCheckInDate:
       typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,
+    isSampleData: input.isSampleData === true,
   };
 }
 

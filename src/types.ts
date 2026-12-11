@@ -48,6 +48,10 @@ export interface AppData {
    * Date key (YYYY-MM-DD) of a "Yesterday Check-In" nudge the user explicitly dismissed.
    */
   dismissedCheckInDate?: string;
+  /**
+   * True when the currently loaded entries were populated by the sample/demo generator.
+   */
+  isSampleData?: boolean;
 }
 
 export type DayStatus =

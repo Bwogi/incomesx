@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   Moon,
   Plus,
+  RotateCcw,
   Settings,
   Sparkles,
   Sun,
@@ -80,6 +81,7 @@ export function App() {
     updateSettings,
     completeOnboarding,
     loadSampleData,
+    clearSampleData,
     importData,
     resetAllData,
   } = useIncomeStore(todayKey);
@@ -450,6 +452,27 @@ export function App() {
             </div>
           )}
 
+          {/* Sample Data Banner — 1-click removal from any tab */}
+          {data.isSampleData && (
+            <div className="no-print mb-5 flex flex-col gap-3 rounded-[22px] border border-[#B4E4E5] bg-[#E6F7F4] px-4 py-3 text-[#161B2E] sm:flex-row sm:items-center sm:justify-between dark:border-[#274B52] dark:bg-[#193338] dark:text-[#F2F5FA]">
+              <div className="flex items-start gap-2.5 sm:items-center">
+                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#11684E] sm:mt-0 dark:text-[#8CE3CB]" />
+                <p className="text-xs leading-relaxed">
+                  <strong className="font-semibold">Demo mode active:</strong> You’re viewing
+                  sample data. Remove it anytime to start tracking your real earnings.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={clearSampleData}
+                className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#1E2438] px-3.5 text-xs font-semibold text-white transition hover:opacity-90 dark:bg-[#8CE3CB] dark:text-[#141926]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Remove Sample Data
+              </button>
+            </div>
+          )}
+
           {/* Yesterday Check-In Nudge (prevents forgotten unlogged days) */}
           {activeTab === 'today' && yesterdayCheckIn && (
             <YesterdayCheckInBanner
@@ -519,6 +542,7 @@ export function App() {
                 onSetTheme={setTheme}
                 onUpdateSettings={handleUpdateSettings}
                 onLoadSampleData={() => handleLoadSampleData()}
+                onClearSampleData={clearSampleData}
                 onImportData={importData}
                 onResetAllData={resetAllData}
               />

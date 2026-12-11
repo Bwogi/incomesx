@@ -120,5 +120,8 @@ export function buildSampleData(todayKey: string, currentSettings: AppData['sett
     settings: currentSettings,
     days,
     weekRestDayOverrides,
+    targetHistory: [],
+    excusedDates: [],
+    isSampleData: true,
   };
 }

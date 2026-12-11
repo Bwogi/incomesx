@@ -270,6 +270,17 @@ export function useIncomeStore(todayKey: string) {
     [todayKey, showToast]
   );
 
+  const clearSampleData = useCallback(() => {
+    mutateWithUndo(
+      (prev) =>
+        createInitialAppData({
+          ...prev.settings,
+          onboardingCompleted: true,
+        }),
+      'Sample data removed'
+    );
+  }, [mutateWithUndo]);
+
   const importData = useCallback(
     (imported: AppData) => {
       setData(imported);
@@ -304,6 +315,7 @@ export function useIncomeStore(todayKey: string) {
     updateSettings,
     completeOnboarding,
     loadSampleData,
+    clearSampleData,
     importData,
     resetAllData,
   };
