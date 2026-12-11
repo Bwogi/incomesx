@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -46,6 +46,12 @@ export function LandingPage({
   onTryDemo,
 }: LandingPageProps) {
   const [selectedDaily, setSelectedDaily] = useState<number>(initialDailyMinimum || 300);
+
+  useEffect(() => {
+    if (initialDailyMinimum > 0) {
+      setSelectedDaily(initialDailyMinimum);
+    }
+  }, [initialDailyMinimum]);
 
   const weeklyGoal = selectedDaily * 6;
   const monthlyGoal = selectedDaily * 26;

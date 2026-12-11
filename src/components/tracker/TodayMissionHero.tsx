@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Coffee,
+  Pencil,
   Plus,
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import type { AppSettings, DaySummary, WeekSummary } from '../../types';
 import { formatCurrency, formatLongDate } from '../../lib/dates';
@@ -23,6 +26,7 @@ interface TodayMissionHeroProps {
   onAddEntry: (amount: number, note: string) => void;
   onToggleRestDay: () => void;
   onToggleExcusedDay: () => void;
+  onChangeDailyMinimum: (dailyMinimum: number) => void;
 }
 
 const SOURCE_CHIPS = [
@@ -45,11 +49,14 @@ export function TodayMissionHero({
   onAddEntry,
   onToggleRestDay,
   onToggleExcusedDay,
+  onChangeDailyMinimum,
 }: TodayMissionHeroProps) {
   const [amountInput, setAmountInput] = useState('');
   const [noteInput, setNoteInput] = useState('');
   const [selectedSource, setSelectedSource] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [isEditingGoal, setIsEditingGoal] = useState(false);
+  const [goalDraft, setGoalDraft] = useState(String(settings.dailyMinimum));
 
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = settings;
 
@@ -87,6 +94,14 @@ export function TodayMissionHero({
     if (amount <= 0) return;
     onAddEntry(amount, selectedSource ? `${selectedSource} — ${label}` : label);
     setErrorMsg('');
+  }
+
+  function handleSaveGoal(e: FormEvent) {
+    e.preventDefault();
+    const parsed = Number.parseFloat(goalDraft);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    onChangeDailyMinimum(Math.round(parsed * 100) / 100);
+    setIsEditingGoal(false);
   }
 
   // Clear single-glance mission headline
@@ -149,21 +164,90 @@ export function TodayMissionHero({
               {missionTitle}
             </h2>
 
-            {/* Earned / Target Readout */}
+            {/* Earned / Target Readout + Inline Daily Goal Switcher */}
             <div className="mt-3 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-bold tracking-tight text-[#161B2E] tabular-nums sm:text-4xl dark:text-[#F2F5FA]">
                 {formatCurrency(selectedDay.earned, cur)}
               </span>
               {!selectedDay.isRestDay && !selectedDay.isExcusedDay ? (
-                <span className="text-sm font-semibold text-[#7B879E] tabular-nums sm:text-base dark:text-[#7E8BA3]">
-                  of {formatCurrency(selectedDay.target, cur)} daily minimum
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-[#7B879E] tabular-nums sm:text-base dark:text-[#7E8BA3]">
+                    of {formatCurrency(selectedDay.target, cur)} daily minimum
+                  </span>
+                  {!isEditingGoal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGoalDraft(String(dailyMinimum));
+                        setIsEditingGoal(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C5870] transition hover:bg-[#E7EBF2] hover:text-[#161B2E] dark:bg-[#1F2537] dark:text-[#A0ADC6] dark:hover:bg-[#29324A] dark:hover:text-white"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      Change
+                    </button>
+                  )}
+                </div>
               ) : (
                 <span className="text-sm font-medium text-[#7B879E] dark:text-[#7E8BA3]">
                   earned ({formatCurrency(0, cur)} required)
                 </span>
               )}
             </div>
+
+            {isEditingGoal && (
+              <form
+                onSubmit={handleSaveGoal}
+                className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[#B4E4E5] bg-[#F5F7FA] p-2.5 dark:border-[#274B52] dark:bg-[#1F2537]"
+              >
+                <span className="text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
+                  New daily goal:
+                </span>
+                <div className="relative w-28">
+                  <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-xs font-bold text-[#7B879E]">
+                    {cur}
+                  </span>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputMode="decimal"
+                    value={goalDraft}
+                    onChange={(e) => setGoalDraft(e.target.value)}
+                    aria-label="New daily minimum"
+                    className="h-8 w-full rounded-full border border-slate-200 bg-white pl-6 pr-2.5 text-base font-bold text-[#161B2E] tabular-nums outline-none sm:text-xs dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA]"
+                  />
+                </div>
+                {[150, 200, 300, 400].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      onChangeDailyMinimum(preset);
+                      setIsEditingGoal(false);
+                    }}
+                    className="h-8 rounded-full bg-white px-2.5 text-xs font-semibold text-[#39455E] shadow-2xs hover:bg-[#E6F7F4] dark:bg-[#171C2B] dark:text-[#CBD5E1] dark:hover:bg-[#193338]"
+                  >
+                    {formatCurrency(preset, cur)}
+                  </button>
+                ))}
+                <button
+                  type="submit"
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-[#1E2438] px-3 text-xs font-semibold text-white dark:bg-[#8CE3CB] dark:text-[#141926]"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingGoal(false)}
+                  aria-label="Cancel editing daily goal"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[#64708A] hover:bg-black/5 dark:text-[#A0ADC6] dark:hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            )}
 
             {/* Progress Bar */}
             {!selectedDay.isRestDay && !selectedDay.isExcusedDay && (

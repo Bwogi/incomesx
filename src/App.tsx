@@ -188,18 +188,29 @@ export function App() {
   }
 
   function handleLaunchApp(chosenDailyMinimum?: number) {
-    if (
-      typeof chosenDailyMinimum === 'number' &&
-      chosenDailyMinimum > 0 &&
-      chosenDailyMinimum !== data.settings.dailyMinimum &&
-      !hasAnyData
-    ) {
+    const hasRealLoggedData = hasAnyData && !data.isSampleData;
+    const nextDaily =
+      typeof chosenDailyMinimum === 'number' && chosenDailyMinimum > 0
+        ? chosenDailyMinimum
+        : data.settings.dailyMinimum;
+
+    if (!hasRealLoggedData) {
+      // No real logged data yet: apply chosen daily minimum and show the 15-second Setup screen
+      // so the user can always adjust their daily minimum, day off, or name before starting.
       updateSettings({
         ...data.settings,
-        dailyMinimum: chosenDailyMinimum,
+        dailyMinimum: nextDaily,
         onboardingCompleted: false,
       });
+    } else if (nextDaily !== data.settings.dailyMinimum) {
+      // Returning user explicitly picked a new daily minimum on the landing page
+      updateSettings({
+        ...data.settings,
+        dailyMinimum: nextDaily,
+        onboardingCompleted: true,
+      });
     }
+
     setViewMode('app');
     setActiveTab('today');
     if (typeof window !== 'undefined') {
@@ -234,7 +245,7 @@ export function App() {
 
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
   const formattedTopDate = `${WEEKDAY_NAMES_FULL[todayDate.getDay()]} ${todayDate.getDate()} ${MONTH_NAMES[todayDate.getMonth()]}`;
-  const showOnboarding = !data.settings.onboardingCompleted && !hasAnyData;
+  const showOnboarding = !data.settings.onboardingCompleted && (!hasAnyData || Boolean(data.isSampleData));
 
   if (viewMode === 'landing') {
     return (
@@ -242,7 +253,7 @@ export function App() {
         theme={theme}
         currency={cur}
         initialDailyMinimum={dailyMinimum}
-        hasExistingData={hasAnyData}
+        hasExistingData={hasAnyData && !data.isSampleData}
         onToggleTheme={toggleTheme}
         onLaunchApp={handleLaunchApp}
         onTryDemo={handleLoadSampleData}
@@ -498,6 +509,9 @@ export function App() {
                 onDeleteEntry={deleteEntry}
                 onSetWeekRestDay={setWeekRestDay}
                 onToggleExcusedDay={toggleExcusedDay}
+                onChangeDailyMinimum={(newMin) =>
+                  handleUpdateSettings({ ...data.settings, dailyMinimum: newMin })
+                }
                 onJumpToReports={(tab) => {
                   if (tab === 'weekly') {
                     setReportWeekStart(selectedWeekStartKey);

@@ -19,6 +19,7 @@ interface TodayTrackerProps {
   onDeleteEntry: (dateKey: string, entryId: string) => void;
   onSetWeekRestDay: (weekStartKey: string, restDayDate: string) => void;
   onToggleExcusedDay: (dateKey: string) => void;
+  onChangeDailyMinimum: (dailyMinimum: number) => void;
   onJumpToReports: (tab: 'weekly' | 'monthly') => void;
 }
 
@@ -34,6 +35,7 @@ export function TodayTracker({
   onDeleteEntry,
   onSetWeekRestDay,
   onToggleExcusedDay,
+  onChangeDailyMinimum,
   onJumpToReports,
 }: TodayTrackerProps) {
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
@@ -76,6 +78,7 @@ export function TodayTracker({
         onAddEntry={(amount, note) => onAddEntry(selectedDate, amount, note)}
         onToggleRestDay={handleToggleRestDay}
         onToggleExcusedDay={() => onToggleExcusedDay(selectedDate)}
+        onChangeDailyMinimum={onChangeDailyMinimum}
       />
 
       {/* 2. Secondary Context: Week Strip + Week Scorecard (left) & Logged Shifts (right) */}

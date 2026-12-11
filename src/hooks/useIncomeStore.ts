@@ -242,14 +242,20 @@ export function useIncomeStore(todayKey: string) {
   );
 
   const completeOnboarding = useCallback((partial: Partial<AppSettings>) => {
-    setData((prev) => ({
-      ...prev,
-      settings: {
+    setData((prev) => {
+      const nextSettings = {
         ...prev.settings,
         ...partial,
         onboardingCompleted: true,
-      },
-    }));
+      };
+      if (prev.isSampleData) {
+        return createInitialAppData(nextSettings);
+      }
+      return {
+        ...prev,
+        settings: nextSettings,
+      };
+    });
   }, []);
 
   const loadSampleData = useCallback(
