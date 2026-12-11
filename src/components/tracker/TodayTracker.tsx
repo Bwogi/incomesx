@@ -14,6 +14,7 @@ interface TodayTrackerProps {
   selectedDay: DaySummary;
   weekSummary: WeekSummary;
   onSelectDate: (dateKey: string) => void;
+  onOpenLogModal: () => void;
   onAddEntry: (dateKey: string, amount: number, note: string) => void;
   onUpdateEntry: (dateKey: string, entryId: string, amount: number, note: string) => void;
   onDeleteEntry: (dateKey: string, entryId: string) => void;
@@ -30,6 +31,7 @@ export function TodayTracker({
   selectedDay,
   weekSummary,
   onSelectDate,
+  onOpenLogModal,
   onAddEntry,
   onUpdateEntry,
   onDeleteEntry,
@@ -75,7 +77,8 @@ export function TodayTracker({
         weekSummary={weekSummary}
         amountStillNeededForDay={amountStillNeededForDay}
         onSelectDate={onSelectDate}
-        onAddEntry={(amount, note) => onAddEntry(selectedDate, amount, note)}
+        onOpenLogModal={onOpenLogModal}
+        onQuickAddEntry={(amount, note) => onAddEntry(selectedDate, amount, note)}
         onToggleRestDay={handleToggleRestDay}
         onToggleExcusedDay={() => onToggleExcusedDay(selectedDate)}
         onChangeDailyMinimum={onChangeDailyMinimum}

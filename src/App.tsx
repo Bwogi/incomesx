@@ -32,6 +32,7 @@ import { useTheme } from './hooks/useTheme';
 import { useTodayKey } from './hooks/useTodayKey';
 import { LandingPage } from './components/landing/LandingPage';
 import { SetupWizard } from './components/onboarding/SetupWizard';
+import { LogIncomeModal } from './components/tracker/LogIncomeModal';
 import { TodayTracker } from './components/tracker/TodayTracker';
 import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
 import { WeeklyReport } from './components/reports/WeeklyReport';
@@ -104,6 +105,7 @@ export function App() {
     return () => window.removeEventListener('hashchange', syncHash);
   }, []);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
+  const [logModalDate, setLogModalDate] = useState<string | null>(null);
   const [reportWeekStart, setReportWeekStart] = useState<string>(() =>
     getWeekStartKey(todayKey, data.settings.weekStartsOn)
   );
@@ -165,6 +167,11 @@ export function App() {
   const allTimeSummary = useMemo(
     () => computeAllTimeSummary(data, todayKey),
     [data, todayKey]
+  );
+
+  const modalDaySummary = useMemo(
+    () => computeDaySummary(logModalDate ?? selectedDate, data, todayKey),
+    [logModalDate, selectedDate, data, todayKey]
   );
 
   function handleUpdateSettings(settings: AppSettings) {
@@ -235,12 +242,10 @@ export function App() {
     setActiveTab('weekly');
   }
 
-  function handleQuickFocusLog(dateKey: string = todayKey) {
-    setSelectedDate(dateKey);
-    setActiveTab('today');
-    window.setTimeout(() => {
-      document.getElementById('income-amount')?.focus();
-    }, 50);
+  function handleOpenLogModal(dateKey?: string) {
+    const targetDate = dateKey ?? (activeTab === 'today' ? selectedDate : todayKey);
+    setSelectedDate(targetDate);
+    setLogModalDate(targetDate);
   }
 
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
@@ -387,7 +392,7 @@ export function App() {
 
               <button
                 type="button"
-                onClick={() => handleQuickFocusLog(todayKey)}
+                onClick={() => handleOpenLogModal()}
                 className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -488,7 +493,7 @@ export function App() {
           {activeTab === 'today' && yesterdayCheckIn && (
             <YesterdayCheckInBanner
               yesterday={yesterdayCheckIn}
-              onLogYesterday={handleQuickFocusLog}
+              onLogYesterday={(dateKey) => handleOpenLogModal(dateKey)}
               onMakeDayOff={setWeekRestDay}
               onDismiss={dismissCheckIn}
             />
@@ -504,6 +509,7 @@ export function App() {
                 selectedDay={selectedDaySummary}
                 weekSummary={trackerWeekSummary}
                 onSelectDate={setSelectedDate}
+                onOpenLogModal={() => handleOpenLogModal(selectedDate)}
                 onAddEntry={addEntry}
                 onUpdateEntry={updateEntry}
                 onDeleteEntry={deleteEntry}
@@ -564,6 +570,16 @@ export function App() {
           </main>
         </div>
       </div>
+
+      {/* Log Income Modal (zero-scroll on mobile & desktop) */}
+      <LogIncomeModal
+        isOpen={logModalDate !== null}
+        dateKey={logModalDate ?? selectedDate}
+        daySummary={modalDaySummary}
+        settings={data.settings}
+        onClose={() => setLogModalDate(null)}
+        onAddEntry={addEntry}
+      />
 
       {/* Undo / Status Toast */}
       <Toast toast={toast} onUndo={undoLastAction} onDismiss={dismissToast} />
