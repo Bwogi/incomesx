@@ -6,9 +6,7 @@ import {
   LayoutGrid,
   Moon,
   Plus,
-  RotateCcw,
   Settings,
-  Sparkles,
   Sun,
 } from 'lucide-react';
 import type { AppSettings } from './types';
@@ -96,8 +94,6 @@ export function App() {
     dismissCheckIn,
     updateSettings,
     completeOnboarding,
-    loadSampleData,
-    clearSampleData,
     importData,
     resetAllData,
   } = useIncomeStore(todayKey);
@@ -194,38 +190,19 @@ export function App() {
     setReportWeekStart(getWeekStartKey(selectedDate, settings.weekStartsOn));
   }
 
-  function handleLoadSampleData(overrideDailyMinimum?: number) {
-    loadSampleData(overrideDailyMinimum);
-    setSelectedDate(todayKey);
-    setReportWeekStart(getWeekStartKey(todayKey, data.settings.weekStartsOn));
-    setReportMonth({
-      year: todayDate.getFullYear(),
-      month: todayDate.getMonth(),
-    });
-    setActiveTab('today');
-    setViewMode('app');
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', '#app');
-    }
-  }
-
   function handleLaunchApp(chosenDailyMinimum?: number) {
-    const hasRealLoggedData = hasAnyData && !data.isSampleData;
     const nextDaily =
       typeof chosenDailyMinimum === 'number' && chosenDailyMinimum > 0
         ? chosenDailyMinimum
         : data.settings.dailyMinimum;
 
-    if (!hasRealLoggedData) {
-      // No real logged data yet: apply chosen daily minimum and show the 15-second Setup screen
-      // so the user can always adjust their daily minimum, day off, or name before starting.
+    if (!hasAnyData) {
       updateSettings({
         ...data.settings,
         dailyMinimum: nextDaily,
         onboardingCompleted: false,
       });
     } else if (nextDaily !== data.settings.dailyMinimum) {
-      // Returning user explicitly picked a new daily minimum on the landing page
       updateSettings({
         ...data.settings,
         dailyMinimum: nextDaily,
@@ -265,7 +242,7 @@ export function App() {
 
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
   const formattedTopDate = `${WEEKDAY_NAMES_FULL[todayDate.getDay()]} ${todayDate.getDate()} ${MONTH_NAMES[todayDate.getMonth()]}`;
-  const showOnboarding = !data.settings.onboardingCompleted && (!hasAnyData || Boolean(data.isSampleData));
+  const showOnboarding = !data.settings.onboardingCompleted && !hasAnyData;
 
   if (viewMode === 'landing') {
     return (
@@ -273,10 +250,9 @@ export function App() {
         theme={theme}
         currency={cur}
         initialDailyMinimum={dailyMinimum}
-        hasExistingData={hasAnyData && !data.isSampleData}
+        hasExistingData={hasAnyData}
         onToggleTheme={toggleTheme}
         onLaunchApp={handleLaunchApp}
-        onTryDemo={handleLoadSampleData}
       />
     );
   }
@@ -290,7 +266,6 @@ export function App() {
         onToggleTheme={toggleTheme}
         onBackToLanding={handleOpenLanding}
         onComplete={completeOnboarding}
-        onLoadSampleData={handleLoadSampleData}
       />
     );
   }
@@ -444,28 +419,17 @@ export function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                {!hasAnyData ? (
-                  <button
-                    type="button"
-                    onClick={() => handleLoadSampleData()}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-[#1B7A7E] dark:text-[#8CE3CB]" />
-                    Load Sample Data
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReportWeekStart(selectedWeekStartKey);
-                      setActiveTab('weekly');
-                    }}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
-                  >
-                    <BarChart3 className="h-3.5 w-3.5" />
-                    Weekly report
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportWeekStart(selectedWeekStartKey);
+                    setActiveTab('weekly');
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-4 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
+                >
+                  <BarChart3 className="h-3.5 w-3.5" />
+                  Weekly report
+                </button>
 
                 <button
                   type="button"
@@ -480,27 +444,6 @@ export function App() {
                   Monthly report
                 </button>
               </div>
-            </div>
-          )}
-
-          {/* Sample Data Banner — 1-click removal from any tab */}
-          {data.isSampleData && (
-            <div className="no-print mb-5 flex flex-col gap-3 rounded-[22px] border border-[#B4E4E5] bg-[#E6F7F4] px-4 py-3 text-[#161B2E] sm:flex-row sm:items-center sm:justify-between dark:border-[#274B52] dark:bg-[#193338] dark:text-[#F2F5FA]">
-              <div className="flex items-start gap-2.5 sm:items-center">
-                <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#11684E] sm:mt-0 dark:text-[#8CE3CB]" />
-                <p className="text-xs leading-relaxed">
-                  <strong className="font-semibold">Demo mode active:</strong> You’re viewing
-                  sample data. Remove it anytime to start tracking your real earnings.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={clearSampleData}
-                className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#1E2438] px-3.5 text-xs font-semibold text-white transition hover:opacity-90 dark:bg-[#8CE3CB] dark:text-[#141926]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Remove Sample Data
-              </button>
             </div>
           )}
 
@@ -581,8 +524,6 @@ export function App() {
                   theme={theme}
                   onSetTheme={setTheme}
                   onUpdateSettings={handleUpdateSettings}
-                  onLoadSampleData={() => handleLoadSampleData()}
-                  onClearSampleData={clearSampleData}
                   onImportData={importData}
                   onResetAllData={resetAllData}
                 />

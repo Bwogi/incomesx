@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Moon, Plus, Sparkles, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Moon, Plus, Sun } from 'lucide-react';
 import type { AppSettings, Weekday } from '../../types';
 import type { ThemeMode } from '../../hooks/useTheme';
 import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
@@ -10,7 +10,6 @@ interface SetupWizardProps {
   onToggleTheme: () => void;
   onBackToLanding: () => void;
   onComplete: (partial: Partial<AppSettings>) => void;
-  onLoadSampleData: (dailyMinimum?: number) => void;
 }
 
 const DAILY_PRESETS = [150, 200, 300, 400, 500];
@@ -21,7 +20,6 @@ export function SetupWizard({
   onToggleTheme,
   onBackToLanding,
   onComplete,
-  onLoadSampleData,
 }: SetupWizardProps) {
   const [dailyInput, setDailyInput] = useState(String(settings.dailyMinimum));
   const [restDay, setRestDay] = useState<Weekday>(settings.defaultRestDay);
@@ -207,20 +205,11 @@ export function SetupWizard({
               />
             </div>
 
-            {/* Actions */}
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-              <button
-                type="button"
-                onClick={() => onLoadSampleData(validDaily)}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-[#F5F7FA] px-5 text-xs font-semibold text-[#39455E] transition hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#283047]"
-              >
-                <Sparkles className="h-4 w-4 text-[#1B7A7E] dark:text-[#8CE3CB]" />
-                Preview with Sample Data
-              </button>
-
+            {/* Action */}
+            <div className="pt-2">
               <button
                 type="submit"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#1E2438] px-7 text-sm font-semibold text-white shadow-md transition hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1E2438] px-7 text-sm font-semibold text-white shadow-md transition hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
               >
                 <span>Start Winning Today</span>
                 <ArrowRight className="h-4 w-4" />

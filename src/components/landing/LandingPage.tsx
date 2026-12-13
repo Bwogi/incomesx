@@ -7,7 +7,6 @@ import {
   Moon,
   Plus,
   Settings,
-  Sparkles,
   Sun,
 } from 'lucide-react';
 import type { ThemeMode } from '../../hooks/useTheme';
@@ -21,7 +20,6 @@ interface LandingPageProps {
   hasExistingData: boolean;
   onToggleTheme: () => void;
   onLaunchApp: (dailyMinimum?: number) => void;
-  onTryDemo: (dailyMinimum?: number) => void;
 }
 
 const DAILY_OPTIONS = [150, 200, 300, 400, 500];
@@ -43,7 +41,6 @@ export function LandingPage({
   hasExistingData,
   onToggleTheme,
   onLaunchApp,
-  onTryDemo,
 }: LandingPageProps) {
   const [selectedDaily, setSelectedDaily] = useState<number>(initialDailyMinimum || 300);
 
@@ -144,12 +141,12 @@ export function LandingPage({
             tracks it all — and every missed balance until you hit your goal.
           </p>
 
-          {/* Action Pills */}
+          {/* Action Pill */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => onLaunchApp(selectedDaily)}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#1E2438] px-6 text-sm font-semibold text-white shadow-md transition hover:scale-[1.01] hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#1E2438] px-7 text-sm font-semibold text-white shadow-md transition hover:scale-[1.01] hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
             >
               <span>
                 {hasExistingData
@@ -157,15 +154,6 @@ export function LandingPage({
                   : `Start my ${formatCurrency(selectedDaily, currency)}/day plan`}
               </span>
               <ArrowRight className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onTryDemo(selectedDaily)}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white px-5 text-sm font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
-            >
-              <Sparkles className="h-4 w-4 text-[#1B7A7E] dark:text-[#8CE3CB]" />
-              Try Demo
             </button>
           </div>
         </div>

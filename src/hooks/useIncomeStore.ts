@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppData, AppSettings } from '../types';
 import { createInitialAppData, roundMoney } from '../lib/calculator';
-import { buildSampleData } from '../lib/sampleData';
 import { generateId, loadAppData, saveAppData } from '../lib/storage';
 
 export interface UndoToastState {
@@ -194,11 +193,9 @@ export function useIncomeStore(todayKey: string) {
   const updateSettings = useCallback(
     (settings: AppSettings) => {
       setData((prev) => {
-        const loggedDates = prev.isSampleData
-          ? []
-          : Object.keys(prev.days)
-              .filter((k) => (prev.days[k]?.entries?.length ?? 0) > 0)
-              .sort();
+        const loggedDates = Object.keys(prev.days)
+          .filter((k) => (prev.days[k]?.entries?.length ?? 0) > 0)
+          .sort();
         const hasPastData = loggedDates.some((d) => d < todayKey);
         const minChanged = prev.settings.dailyMinimum !== settings.dailyMinimum;
 
@@ -248,9 +245,9 @@ export function useIncomeStore(todayKey: string) {
           ...partial,
           onboardingCompleted: true,
         };
-        const hasAnyRealEntries =
-          !prev.isSampleData &&
-          Object.values(prev.days).some((d) => d.entries.length > 0);
+        const hasAnyRealEntries = Object.values(prev.days).some(
+          (d) => d.entries.length > 0
+        );
         if (!hasAnyRealEntries) {
           return createInitialAppData(nextSettings);
         }
@@ -262,35 +259,6 @@ export function useIncomeStore(todayKey: string) {
     },
     []
   );
-
-  const loadSampleData = useCallback(
-    (overrideDailyMinimum?: number) => {
-      setData((prev) => {
-        const sample = buildSampleData(todayKey, {
-          ...prev.settings,
-          dailyMinimum:
-            typeof overrideDailyMinimum === 'number' && overrideDailyMinimum > 0
-              ? overrideDailyMinimum
-              : prev.settings.dailyMinimum,
-          onboardingCompleted: true,
-        });
-        return sample;
-      });
-      showToast('Sample data loaded', false);
-    },
-    [todayKey, showToast]
-  );
-
-  const clearSampleData = useCallback(() => {
-    mutateWithUndo(
-      (prev) =>
-        createInitialAppData({
-          ...prev.settings,
-          onboardingCompleted: true,
-        }),
-      'Sample data removed'
-    );
-  }, [mutateWithUndo]);
 
   const importData = useCallback(
     (imported: AppData) => {
@@ -325,8 +293,6 @@ export function useIncomeStore(todayKey: string) {
     dismissCheckIn,
     updateSettings,
     completeOnboarding,
-    loadSampleData,
-    clearSampleData,
     importData,
     resetAllData,
   };

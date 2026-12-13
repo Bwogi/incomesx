@@ -48,7 +48,7 @@ export function createInitialAppData(settings: Partial<AppSettings> = {}): AppDa
 export function getDailyMinimumForDate(dateKey: string, data: AppData): number {
   const currentMin = roundMoney(data.settings.dailyMinimum);
   const history = data.targetHistory;
-  if (!history || history.length === 0 || data.isSampleData) {
+  if (!history || history.length === 0) {
     return currentMin;
   }
 

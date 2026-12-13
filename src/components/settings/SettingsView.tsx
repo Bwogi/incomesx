@@ -7,7 +7,6 @@ import {
   RotateCcw,
   Save,
   Smartphone,
-  Sparkles,
   Sun,
   Upload,
 } from 'lucide-react';
@@ -22,8 +21,6 @@ interface SettingsViewProps {
   theme: ThemeMode;
   onSetTheme: (mode: ThemeMode) => void;
   onUpdateSettings: (settings: AppSettings) => void;
-  onLoadSampleData: () => void;
-  onClearSampleData: () => void;
   onImportData: (imported: AppData) => void;
   onResetAllData: () => void;
 }
@@ -35,8 +32,6 @@ export function SettingsView({
   theme,
   onSetTheme,
   onUpdateSettings,
-  onLoadSampleData,
-  onClearSampleData,
   onImportData,
   onResetAllData,
 }: SettingsViewProps) {
@@ -365,37 +360,17 @@ export function SettingsView({
             className="hidden"
           />
 
-          {data.isSampleData ? (
-            <button
-              type="button"
-              onClick={onClearSampleData}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-amber-300/80 bg-[#FDF2D6] px-4 py-3 text-sm font-semibold text-[#8A5300] transition hover:bg-[#FAE7B8] dark:border-[#5D4C2D] dark:bg-[#3A3122] dark:text-[#F7CE76] dark:hover:bg-[#473B28]"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Remove Sample Data
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onLoadSampleData}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[#B4E4E5] bg-[#E6F7F4] px-4 py-3 text-sm font-semibold text-[#11684E] transition hover:bg-[#D7F2ED] dark:border-[#274B52] dark:bg-[#193338] dark:text-[#8CE3CB] dark:hover:bg-[#214248]"
-            >
-              <Sparkles className="h-4 w-4" />
-              Load Sample Data (Preview Reports)
-            </button>
-          )}
-
           {!confirmReset ? (
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/60 px-4 py-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/60 px-4 py-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-100/70 sm:col-span-2 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20"
             >
               <RotateCcw className="h-4 w-4" />
               Clear All Logged Data
             </button>
           ) : (
-            <div className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2 dark:border-rose-500/40 dark:bg-rose-500/15">
+            <div className="flex min-h-[44px] items-center gap-2 rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2 sm:col-span-2 dark:border-rose-500/40 dark:bg-rose-500/15">
               <span className="flex-1 text-xs font-semibold text-rose-800 dark:text-rose-200">
                 Erase all days?
               </span>

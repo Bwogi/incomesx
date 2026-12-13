@@ -63,13 +63,20 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
   const excusedDates = Array.isArray(input.excusedDates)
     ? Array.from(new Set(input.excusedDates.filter((d): d is string => typeof d === 'string')))
     : [];
+  // Automatically purge any legacy demo/sample data saved from earlier versions
+  if ((input as { isSampleData?: boolean }).isSampleData === true) {
+    return createInitialAppData({
+      ...settings,
+      userName: typeof input.settings?.userName === 'string' ? input.settings.userName : '',
+      onboardingCompleted: false,
+    });
+  }
+
   const hasLoggedEntries = Object.values(days).some(
     (d) => Array.isArray(d?.entries) && d.entries.length > 0
   );
-  const isSampleData = input.isSampleData === true;
   const cleanTargetHistory =
     hasLoggedEntries &&
-    !isSampleData &&
     targetHistory.length > 0 &&
     targetHistory[targetHistory.length - 1].dailyMinimum === settings.dailyMinimum
       ? targetHistory
@@ -91,7 +98,6 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     excusedDates,
     dismissedCheckInDate:
       typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,
-    isSampleData,
   };
 }
 
