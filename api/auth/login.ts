@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  isAdminEmail,
   isValidEmail,
   normalizeEmail,
   runDummyPasswordCheck,
@@ -127,6 +128,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         id: user.id,
         email: user.email,
         displayName: user.display_name,
+        isAdmin: isAdminEmail(user.email),
       },
       data: cloudData,
       updatedAt,

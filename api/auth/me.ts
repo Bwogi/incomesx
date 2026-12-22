@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { verifyActiveUserSession } from '../_lib/auth.js';
+import { isAdminEmail, verifyActiveUserSession } from '../_lib/auth.js';
 import { getPool } from '../_lib/db.js';
 import { sendJson } from '../_lib/http.js';
 
@@ -26,6 +26,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         id: user.id,
         email: user.email,
         displayName: user.displayName,
+        isAdmin: isAdminEmail(user.email),
       },
       data: stateRes.rows[0]?.data ?? null,
       updatedAt: stateRes.rows[0]?.updated_at ?? null,

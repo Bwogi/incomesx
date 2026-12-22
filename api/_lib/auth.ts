@@ -42,6 +42,17 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+export function isAdminEmail(email: string): boolean {
+  const raw = process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '';
+  if (!raw.trim()) return false;
+  const normalized = normalizeEmail(email);
+  const allowed = raw
+    .split(',')
+    .map((e) => normalizeEmail(e))
+    .filter(Boolean);
+  return allowed.includes(normalized);
+}
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 });

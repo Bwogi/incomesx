@@ -4,6 +4,45 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
+  isAdmin?: boolean;
+}
+
+export interface AdminMetricsSummary {
+  totalUsers: number;
+  newUsersLast7d: number;
+  activatedUsers: number;
+  activationRate: number;
+  retained3PlusDays: number;
+  retained5PlusDays: number;
+  retention5dRate: number;
+  activeLast7d: number;
+  totalEntries: number;
+  totalTrackedAmount: number;
+}
+
+export interface AdminDailyPoint {
+  date: string;
+  signups: number;
+  activeLoggers: number;
+}
+
+export interface AdminUserRow {
+  email: string;
+  displayName: string;
+  createdAt: string;
+  updatedAt: string | null;
+  distinctDaysLogged: number;
+  totalEntries: number;
+  totalTrackedAmount: number;
+  dailyMinimum: number;
+  workdaysPerWeek: number;
+}
+
+export interface AdminMetricsResponse {
+  generatedAt: string;
+  summary: AdminMetricsSummary;
+  dailySeries: AdminDailyPoint[];
+  recentUsers: AdminUserRow[];
 }
 
 export interface AuthSessionResponse {
@@ -129,4 +168,8 @@ export function deleteAccount(payload: { password: string }): Promise<{ ok: bool
     method: 'DELETE',
     body: JSON.stringify(payload),
   });
+}
+
+export function fetchAdminMetrics(): Promise<AdminMetricsResponse> {
+  return requestJson<AdminMetricsResponse>('/api/admin/metrics', { method: 'GET' });
 }

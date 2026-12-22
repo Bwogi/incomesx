@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   hashPassword,
+  isAdminEmail,
   isValidEmail,
   normalizeEmail,
   parseCookies,
@@ -91,5 +92,22 @@ describe('API auth crypto, CSRF & validation helpers', () => {
     } as unknown as VercelRequest;
     expect(assertSameOrigin(crossOriginReq, mockRes)).toBe(false);
     expect(statusCode).toBe(403);
+  });
+
+  it('checks admin emails fail-closed and case-insensitively', () => {
+    const prev = process.env.ADMIN_EMAILS;
+    try {
+      delete process.env.ADMIN_EMAILS;
+      delete process.env.ADMIN_EMAIL;
+      expect(isAdminEmail('bwogi@duck.com')).toBe(false);
+
+      process.env.ADMIN_EMAILS = 'bwogi@duck.com, Andrew.Bwogi@gmail.com ';
+      expect(isAdminEmail('BWOGI@DUCK.COM')).toBe(true);
+      expect(isAdminEmail('andrew.bwogi@gmail.com')).toBe(true);
+      expect(isAdminEmail('random@user.com')).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.ADMIN_EMAILS;
+      else process.env.ADMIN_EMAILS = prev;
+    }
   });
 });

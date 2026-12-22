@@ -11,9 +11,11 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  Share2,
   Sun,
+  TrendingUp,
 } from 'lucide-react';
-import type { AppSettings } from './types';
+import type { AppSettings, WeekSummary } from './types';
 import {
   computeAllTimeSummary,
   computeDaySummary,
@@ -53,6 +55,12 @@ const SettingsView = lazy(() =>
 const GuideView = lazy(() =>
   import('./components/docs/GuideView').then((m) => ({ default: m.GuideView }))
 );
+const AnalyticsView = lazy(() =>
+  import('./components/admin/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const ShareWinModal = lazy(() =>
+  import('./components/share/ShareWinModal').then((m) => ({ default: m.ShareWinModal }))
+);
 
 function TabFallback() {
   return (
@@ -62,7 +70,7 @@ function TabFallback() {
   );
 }
 
-type TabKey = 'today' | 'weekly' | 'monthly' | 'settings' | 'guide';
+type TabKey = 'today' | 'weekly' | 'monthly' | 'settings' | 'guide' | 'analytics';
 
 const PRIMARY_NAV: Array<{
   key: TabKey;
@@ -198,6 +206,7 @@ export function App() {
   }, [hasAnyData, data.settings.onboardingCompleted]);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
   const [logModalDate, setLogModalDate] = useState<string | null>(null);
+  const [shareWeekTarget, setShareWeekTarget] = useState<WeekSummary | null>(null);
   const [reportWeekStart, setReportWeekStart] = useState<string>(() =>
     getWeekStartKey(todayKey, data.settings.weekStartsOn)
   );
@@ -503,6 +512,22 @@ export function App() {
                 )}
               </button>
 
+              {user?.isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('analytics')}
+                  title="Owner Growth & Retention"
+                  aria-label="Growth and Retention Analytics"
+                  className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                    activeTab === 'analytics'
+                      ? 'bg-[#8CE3CB] text-[#182032] shadow-md shadow-[#8CE3CB]/25'
+                      : 'text-[#8C98B5] hover:bg-white/8 hover:text-white'
+                  }`}
+                >
+                  <TrendingUp className="h-5 w-5" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => setActiveTab('guide')}
@@ -676,6 +701,15 @@ export function App() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setShareWeekTarget(trackerWeekSummary)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#1F2537]"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+                  Share week
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => {
                     setReportWeekStart(selectedWeekStartKey);
                     setActiveTab('weekly');
@@ -756,6 +790,7 @@ export function App() {
                   weekSummary={reportWeekSummary}
                   onChangeWeek={setReportWeekStart}
                   onEditDay={handleEditDayFromReport}
+                  onShareWeek={() => setShareWeekTarget(reportWeekSummary)}
                   onNotify={(msg) => showToast(msg, false)}
                 />
               </Suspense>
@@ -790,12 +825,19 @@ export function App() {
                   onResetAllData={resetAllData}
                   onOpenAuth={(mode = 'login') => setAuthModalMode(mode)}
                   onOpenGuide={handleOpenGuide}
+                  onOpenAnalytics={user?.isAdmin ? () => setActiveTab('analytics') : undefined}
                   onSyncNow={() => void syncNow()}
                   onLogout={() => void logout()}
                   onChangePassword={changePassword}
                   onSignOutAllDevices={signOutAllDevices}
                   onDeleteAccount={deleteMyAccount}
                 />
+              </Suspense>
+            )}
+
+            {activeTab === 'analytics' && user?.isAdmin && (
+              <Suspense fallback={<TabFallback />}>
+                <AnalyticsView />
               </Suspense>
             )}
 
@@ -839,6 +881,20 @@ export function App() {
         onClose={() => setLogModalDate(null)}
         onAddEntry={addEntry}
       />
+
+      {/* Shareable Win Card Modal */}
+      {shareWeekTarget && (
+        <Suspense fallback={null}>
+          <ShareWinModal
+            isOpen={shareWeekTarget !== null}
+            weekSummary={shareWeekTarget}
+            workdayStreak={workdayStreak}
+            settings={data.settings}
+            onClose={() => setShareWeekTarget(null)}
+            onNotify={handleNotify}
+          />
+        </Suspense>
+      )}
 
       {/* Auth Modal */}
       {authModalElement}

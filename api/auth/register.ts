@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   hashPassword,
+  isAdminEmail,
   isValidEmail,
   normalizeEmail,
   setSessionCookie,
@@ -115,6 +116,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         id: user.id,
         email: user.email,
         displayName: user.display_name,
+        isAdmin: isAdminEmail(user.email),
       },
       data: savedData,
       updatedAt,

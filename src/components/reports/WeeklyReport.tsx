@@ -1,4 +1,4 @@
-import { AlertCircle, CalendarCheck2, Edit3, Scale, TrendingUp } from 'lucide-react';
+import { AlertCircle, CalendarCheck2, Edit3, Scale, Share2, TrendingUp } from 'lucide-react';
 import type { AppData, WeekSummary } from '../../types';
 import {
   addDays,
@@ -23,6 +23,7 @@ interface WeeklyReportProps {
   weekSummary: WeekSummary;
   onChangeWeek: (weekStartKey: string) => void;
   onEditDay: (dateKey: string) => void;
+  onShareWeek?: () => void;
   onNotify: (message: string) => void;
 }
 
@@ -33,6 +34,7 @@ export function WeeklyReport({
   weekSummary,
   onChangeWeek,
   onEditDay,
+  onShareWeek,
   onNotify,
 }: WeeklyReportProps) {
   const { currencySymbol: cur, dailyMinimum } = data.settings;
@@ -77,6 +79,23 @@ export function WeeklyReport({
         prevAriaLabel="Previous week"
         nextAriaLabel="Next week"
       />
+
+      {onShareWeek && (
+        <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#B4E4E5]/70 bg-[#E9F8F8]/60 px-4 py-2.5 dark:border-[#274B52] dark:bg-[#193338]/70">
+          <p className="text-xs font-medium text-[#155E63] dark:text-[#9FD3D7]">
+            Celebrate your progress — generate a clean Win Card image (with optional hidden dollar
+            amounts).
+          </p>
+          <button
+            type="button"
+            onClick={onShareWeek}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#1E2438] px-3.5 text-xs font-semibold text-white transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            Share Win Card
+          </button>
+        </div>
+      )}
 
       {/* 4 Signature Pastel KPI Cards */}
       <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">

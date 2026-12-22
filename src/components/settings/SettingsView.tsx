@@ -17,6 +17,7 @@ import {
   Smartphone,
   Sun,
   Trash2,
+  TrendingUp,
   Upload,
 } from 'lucide-react';
 import type { AppData, AppSettings, Weekday } from '../../types';
@@ -40,6 +41,7 @@ interface SettingsViewProps {
   onResetAllData: () => void;
   onOpenAuth: (mode?: 'login' | 'register') => void;
   onOpenGuide: () => void;
+  onOpenAnalytics?: () => void;
   onSyncNow: () => void;
   onLogout: () => void;
   onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -61,6 +63,7 @@ export function SettingsView({
   onResetAllData,
   onOpenAuth,
   onOpenGuide,
+  onOpenAnalytics,
   onSyncNow,
   onLogout,
   onChangePassword,
@@ -768,6 +771,34 @@ export function SettingsView({
           </p>
         )}
       </section>
+
+      {/* Owner Growth & Retention Analytics (only shown to admin accounts) */}
+      {onOpenAnalytics && (
+        <section className="surface-card flex flex-col gap-3 rounded-[24px] border border-[#B4E4E5] bg-[#E9F8F8]/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-[#274B52] dark:bg-[#193338]/80">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E2438] text-[#8CE3CB] dark:bg-[#8CE3CB] dark:text-[#141926]">
+              <TrendingUp className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                Owner Growth &amp; Retention Analytics
+              </h2>
+              <p className="mt-0.5 text-xs text-[#155E63] dark:text-[#9FD3D7]">
+                Live Railway Postgres dashboard: signups, activation rate, and 5+ day retained users
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenAnalytics}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] sm:self-auto dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+          >
+            <span>Open Analytics</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </section>
+      )}
 
       {/* User Guide & How Calculations Work */}
       <section className="surface-card flex flex-col gap-3 rounded-[24px] border border-slate-200/70 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-[#262E43] dark:bg-[#171C2B]">
