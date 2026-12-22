@@ -100,27 +100,27 @@ export function SetupWizard({
       />
 
       {/* Minimal Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-5 pt-5 sm:px-6 sm:pt-6">
+      <header className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-3.5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pt-6">
         <button
           type="button"
           onClick={onBackToLanding}
-          className="inline-flex items-center gap-2 rounded-full px-2 py-1.5 text-xs font-semibold text-[#54607A] transition hover:text-[#161B2E] dark:text-[#98A4BC] dark:hover:text-white"
+          className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-1.5 py-1.5 text-xs font-semibold text-[#54607A] transition hover:text-[#161B2E] sm:gap-2 sm:px-2 dark:text-[#98A4BC] dark:hover:text-white"
         >
-          <ArrowLeft className="h-4 w-4" />
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] dark:bg-[#1B2234]">
+          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] dark:bg-[#1B2234]">
             <Plus className="h-3.5 w-3.5 stroke-[3]" />
           </div>
-          <span className="font-extrabold text-[#161B2E] dark:text-[#F2F5FA]">more2day</span>
+          <span className="truncate font-extrabold text-[#161B2E] dark:text-[#F2F5FA]">more2day</span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {!user && (
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-300/80 bg-white px-3.5 text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/80 bg-white px-3 text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 sm:px-3.5 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
             >
-              <Cloud className="h-3.5 w-3.5 text-[#54607A] dark:text-[#8CE3CB]" />
+              <Cloud className="h-3.5 w-3.5 shrink-0 text-[#54607A] dark:text-[#8CE3CB]" />
               <span>Sign in</span>
             </button>
           )}
@@ -129,7 +129,7 @@ export function SetupWizard({
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300/80 bg-white text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300/80 bg-white text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>

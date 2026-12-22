@@ -320,6 +320,7 @@ export function App() {
 
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
   const formattedTopDate = `${WEEKDAY_NAMES_FULL[todayDate.getDay()]} ${todayDate.getDate()} ${MONTH_NAMES[todayDate.getMonth()]}`;
+  const formattedTopDateShort = `${WEEKDAY_NAMES_FULL[todayDate.getDay()].slice(0, 3)}, ${MONTH_NAMES[todayDate.getMonth()].slice(0, 3)} ${todayDate.getDate()}`;
   const showOnboarding = !data.settings.onboardingCompleted && !hasAnyData;
 
   const authModalElement = (
@@ -375,8 +376,8 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F3F5F8] pb-24 transition-colors duration-200 md:pb-10 dark:bg-[#0D111C]">
-      <div className="mx-auto flex max-w-[1380px] gap-5 px-3.5 pt-3 sm:px-5 sm:pt-4 md:gap-7 md:px-6">
+    <div className="min-h-screen overflow-x-clip bg-[#F3F5F8] pb-28 transition-colors duration-200 md:pb-10 dark:bg-[#0D111C]">
+      <div className="mx-auto flex max-w-[1380px] gap-5 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 sm:pt-4 md:gap-7 md:px-6">
         {/* Desktop Slim Left Navy Pill Rail */}
         <aside className="no-print sticky top-4 hidden h-[calc(100vh-2rem)] shrink-0 flex-col items-center gap-4 md:flex">
           <button
@@ -457,8 +458,8 @@ export function App() {
         {/* Right Main Content Column */}
         <div className="min-w-0 flex-1">
           {/* Top Utility Bar */}
-          <header className="no-print mb-5 flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <header className="no-print mb-5 flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={handleOpenLanding}
@@ -468,12 +469,15 @@ export function App() {
                 <Plus className="h-4 w-4 stroke-[3]" />
               </button>
               <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 dark:bg-[#8CE3CB]" />
-              <span className="truncate text-xs font-medium text-[#54607A] sm:text-sm dark:text-[#98A4BC]">
+              <span className="truncate text-xs font-medium text-[#54607A] sm:hidden dark:text-[#98A4BC]">
+                {formattedTopDateShort}
+              </span>
+              <span className="hidden truncate text-sm font-medium text-[#54607A] sm:inline dark:text-[#98A4BC]">
                 {formattedTopDate}
               </span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
               {user ? (
                 <button
                   type="button"
@@ -483,7 +487,16 @@ export function App() {
                       : setActiveTab('settings')
                   }
                   title={`Signed in as ${user.email}`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300/80 bg-white px-3 text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+                  aria-label={
+                    syncStatus === 'syncing'
+                      ? 'Syncing'
+                      : syncStatus === 'offline'
+                        ? 'Offline'
+                        : syncStatus === 'error'
+                          ? 'Retry sync'
+                          : 'Synced'
+                  }
+                  className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-slate-300/80 bg-white text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 sm:h-10 sm:w-auto sm:px-3 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
                 >
                   {syncStatus === 'syncing' ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin text-sky-600 dark:text-sky-300" />
@@ -492,7 +505,7 @@ export function App() {
                   ) : (
                     <Cloud className="h-3.5 w-3.5 text-emerald-600 dark:text-[#8CE3CB]" />
                   )}
-                  <span className="hidden sm:inline">
+                  <span className="hidden whitespace-nowrap sm:inline">
                     {syncStatus === 'syncing'
                       ? 'Syncing'
                       : syncStatus === 'offline'
@@ -507,9 +520,9 @@ export function App() {
                   type="button"
                   onClick={() => setAuthModalMode('login')}
                   title="Sign in to sync across devices"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300/80 bg-white px-3.5 text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-300/80 bg-white px-2.5 text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 sm:h-10 sm:px-3.5 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
                 >
-                  <Cloud className="h-3.5 w-3.5 text-[#54607A] dark:text-[#8CE3CB]" />
+                  <Cloud className="h-3.5 w-3.5 shrink-0 text-[#54607A] dark:text-[#8CE3CB]" />
                   <span>Sign in</span>
                 </button>
               )}
@@ -519,7 +532,7 @@ export function App() {
                 onClick={toggleTheme}
                 title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
                 aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300/80 bg-white text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300/80 bg-white text-[#1E2438] shadow-xs transition hover:bg-slate-50 sm:h-10 sm:w-10 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -527,10 +540,11 @@ export function App() {
               <button
                 type="button"
                 onClick={() => handleOpenLogModal()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+                className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-full bg-[#1E2438] px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-[#2B334E] sm:h-10 sm:gap-1.5 sm:px-4 dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Log income</span>
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span className="sm:hidden">Log</span>
+                <span className="hidden sm:inline">Log income</span>
               </button>
             </div>
           </header>
@@ -724,7 +738,7 @@ export function App() {
       {/* Mobile Floating Navy Pill Dock */}
       <nav
         aria-label="Mobile navigation"
-        className="no-print fixed right-3 bottom-3 left-3 z-30 mx-auto max-w-sm rounded-full bg-[#22293F]/95 px-2 py-1.5 shadow-xl backdrop-blur-md md:hidden dark:border dark:border-[#2C354D] dark:bg-[#1B2234]/95"
+        className="no-print fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-30 mx-auto max-w-md rounded-full bg-[#22293F]/95 px-2 py-1.5 shadow-xl backdrop-blur-md md:hidden dark:border dark:border-[#2C354D] dark:bg-[#1B2234]/95"
       >
         <div className="grid grid-cols-4 gap-1">
           {PRIMARY_NAV.map(({ key, mobileLabel, icon: Icon }) => {
@@ -734,13 +748,13 @@ export function App() {
                 key={key}
                 type="button"
                 onClick={() => setActiveTab(key)}
-                className={`flex min-h-[44px] flex-col items-center justify-center rounded-full py-1 text-[10px] font-semibold transition ${
+                className={`flex min-h-[46px] flex-col items-center justify-center whitespace-nowrap rounded-full px-1 py-1 text-[10px] font-semibold transition ${
                   active
                     ? 'bg-[#8CE3CB] text-[#182032]'
                     : 'text-[#9CA7C0] hover:text-white'
                 }`}
               >
-                <Icon className="mb-0.5 h-4 w-4" />
+                <Icon className="mb-0.5 h-4 w-4 shrink-0" />
                 {mobileLabel}
               </button>
             );

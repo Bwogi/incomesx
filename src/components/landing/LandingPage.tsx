@@ -77,9 +77,9 @@ export function LandingPage({
       />
 
       {/* Floating Pill Header */}
-      <header className="relative z-20 mx-auto w-full max-w-4xl px-5 pt-5 sm:px-8 sm:pt-6">
-        <div className="flex items-center justify-between gap-3 rounded-full border border-white/80 bg-white/80 px-3 py-2 shadow-sm backdrop-blur-md dark:border-[#262E43] dark:bg-[#171C2B]/85">
-          <div className="flex min-w-0 items-center gap-2.5 pl-1">
+      <header className="relative z-20 mx-auto w-full max-w-4xl px-3.5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-6">
+        <div className="flex items-center justify-between gap-2 rounded-full border border-white/80 bg-white/80 px-2.5 py-1.5 shadow-sm backdrop-blur-md sm:gap-3 sm:px-3 sm:py-2 dark:border-[#262E43] dark:bg-[#171C2B]/85">
+          <div className="flex min-w-0 items-center gap-2 pl-0.5 sm:gap-2.5 sm:pl-1">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] dark:bg-[#1F273B]">
               <Plus className="h-4 w-4 stroke-[3]" />
             </div>
@@ -88,12 +88,12 @@ export function LandingPage({
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {!user && (
               <button
                 type="button"
                 onClick={() => onOpenAuth('login', selectedDaily)}
-                className="inline-flex h-9 shrink-0 items-center rounded-full border border-slate-200/90 bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#1E2438] transition hover:bg-slate-200/70 dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#2A334B]"
+                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200/90 bg-[#F5F7FA] px-2.5 text-xs font-semibold text-[#1E2438] transition hover:bg-slate-200/70 sm:h-9 sm:px-3.5 dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#2A334B]"
               >
                 Sign in
               </button>
@@ -104,7 +104,7 @@ export function LandingPage({
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-[#F5F7FA] text-[#1E2438] transition hover:bg-slate-200/70 dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#2A334B]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-[#F5F7FA] text-[#1E2438] transition hover:bg-slate-200/70 sm:h-9 sm:w-9 dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#2A334B]"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -112,10 +112,13 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => onLaunchApp()}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#1E2438] px-3 text-xs font-semibold text-white transition hover:bg-[#2B334E] sm:h-9 sm:gap-1.5 sm:px-4 dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
             >
-              <span>{hasExistingData || user ? 'Open App' : 'Launch App'}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span className="sm:hidden">{hasExistingData || user ? 'Open' : 'Start'}</span>
+              <span className="hidden sm:inline">
+                {hasExistingData || user ? 'Open App' : 'Launch App'}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </button>
           </div>
         </div>
