@@ -97,6 +97,7 @@ export function App() {
     setWeekRestDay,
     toggleExcusedDay,
     dismissCheckIn,
+    setDayTargetOverride,
     updateSettings,
     completeOnboarding,
     importData,
@@ -627,9 +628,13 @@ export function App() {
                 onDeleteEntry={deleteEntry}
                 onSetWeekRestDay={setWeekRestDay}
                 onToggleExcusedDay={toggleExcusedDay}
-                onChangeDailyMinimum={(newMin) =>
-                  handleUpdateSettings({ ...data.settings, dailyMinimum: newMin })
-                }
+                onChangeDailyMinimum={(newMin) => {
+                  if (selectedDate === todayKey) {
+                    handleUpdateSettings({ ...data.settings, dailyMinimum: newMin });
+                  } else {
+                    setDayTargetOverride(selectedDate, newMin);
+                  }
+                }}
                 onJumpToReports={(tab) => {
                   if (tab === 'weekly') {
                     setReportWeekStart(selectedWeekStartKey);

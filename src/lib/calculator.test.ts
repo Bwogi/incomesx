@@ -266,4 +266,23 @@ describe('more2day calculator', () => {
     expect(fullWeek.weeklyTarget).toBe(2100);
     expect(fullWeek.restDayDates).toEqual([]);
   });
+
+  it('supports per-day target overrides to adjust yesterday’s daily minimum and unmade balance directly', () => {
+    let data = createInitialAppData({ dailyMinimum: 300 });
+    data.targetHistory = [
+      { effectiveFrom: '2026-12-21', dailyMinimum: 150 },
+      { effectiveFrom: '2026-12-22', dailyMinimum: 300 },
+    ];
+    data = addIncome(data, '2026-12-21', 50);
+    // Override Monday Dec 21 directly to $300 -> shortfall becomes $250 (not $100)
+    data.dayTargetOverrides = { '2026-12-21': 300 };
+
+    const mon = computeDaySummary('2026-12-21', data, '2026-12-22');
+    expect(mon.target).toBe(300);
+    expect(mon.shortfall).toBe(250);
+
+    const week = computeWeekSummary('2026-12-21', data, '2026-12-22');
+    expect(week.weeklyTarget).toBe(1800);
+    expect(week.grossShortfall).toBe(250);
+  });
 });

@@ -45,7 +45,7 @@ export function TodayMissionHero({
   onChangeDailyMinimum,
 }: TodayMissionHeroProps) {
   const [isEditingGoal, setIsEditingGoal] = useState(false);
-  const [goalDraft, setGoalDraft] = useState(String(settings.dailyMinimum));
+  const [goalDraft, setGoalDraft] = useState(String(selectedDay.target || settings.dailyMinimum));
 
   const { currencySymbol: cur, dailyMinimum } = settings;
 
@@ -138,7 +138,7 @@ export function TodayMissionHero({
                   <button
                     type="button"
                     onClick={() => {
-                      setGoalDraft(String(dailyMinimum));
+                      setGoalDraft(String(selectedDay.target || dailyMinimum));
                       setIsEditingGoal(true);
                     }}
                     className="inline-flex items-center gap-1 rounded-full bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C5870] transition hover:bg-[#E7EBF2] hover:text-[#161B2E] dark:bg-[#1F2537] dark:text-[#A0ADC6] dark:hover:bg-[#29324A] dark:hover:text-white"
@@ -178,7 +178,9 @@ export function TodayMissionHero({
           className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-[#B4E4E5] bg-[#F5F7FA] p-2.5 dark:border-[#274B52] dark:bg-[#1F2537]"
         >
           <span className="text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
-            New daily goal:
+            {selectedDay.isToday
+              ? 'New daily goal:'
+              : `Goal for ${formatLongDate(selectedDate).split(',')[0]}:`}
           </span>
           <div className="relative w-28">
             <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-xs font-bold text-[#7B879E]">

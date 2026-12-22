@@ -77,6 +77,7 @@ export function createInitialAppData(settings: Partial<AppSettings> = {}): AppDa
     days: {},
     weekRestDayOverrides: {},
     targetHistory: [],
+    dayTargetOverrides: {},
     excusedDates: [],
   };
 }
@@ -87,6 +88,11 @@ export function createInitialAppData(settings: Partial<AppSettings> = {}): AppDa
  * Automatically falls back to settings.dailyMinimum if no real entries exist or history is out of sync.
  */
 export function getDailyMinimumForDate(dateKey: string, data: AppData): number {
+  const dayOverride = data.dayTargetOverrides?.[dateKey];
+  if (typeof dayOverride === 'number' && Number.isFinite(dayOverride) && dayOverride > 0) {
+    return roundMoney(dayOverride);
+  }
+
   const currentMin = roundMoney(data.settings.dailyMinimum);
   const history = data.targetHistory;
   if (!history || history.length === 0) {

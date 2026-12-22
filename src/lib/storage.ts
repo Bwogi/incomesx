@@ -88,6 +88,16 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
   const excusedDates = Array.isArray(input.excusedDates)
     ? Array.from(new Set(input.excusedDates.filter((d): d is string => typeof d === 'string')))
     : [];
+  const rawDayTargetOverrides =
+    input.dayTargetOverrides && typeof input.dayTargetOverrides === 'object'
+      ? input.dayTargetOverrides
+      : {};
+  const dayTargetOverrides: Record<string, number> = {};
+  for (const [dateKey, amount] of Object.entries(rawDayTargetOverrides)) {
+    if (typeof amount === 'number' && Number.isFinite(amount) && amount > 0) {
+      dayTargetOverrides[dateKey] = amount;
+    }
+  }
   // Automatically purge any legacy demo/sample data saved from earlier versions
   if ((input as { isSampleData?: boolean }).isSampleData === true) {
     return createInitialAppData({
@@ -120,6 +130,7 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     days,
     weekRestDayOverrides,
     targetHistory: cleanTargetHistory,
+    dayTargetOverrides,
     excusedDates,
     dismissedCheckInDate:
       typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,

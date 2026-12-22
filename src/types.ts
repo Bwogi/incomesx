@@ -42,6 +42,11 @@ export interface AppData {
    */
   targetHistory?: TargetHistoryEntry[];
   /**
+   * Optional per-date daily minimum overrides (YYYY-MM-DD -> amount) so users can adjust
+   * yesterday's or any specific day's target & unmade balance directly.
+   */
+  dayTargetOverrides?: Record<string, number>;
+  /**
    * Extra excused days off (sick days, holidays, vacation) with $0 required target.
    */
   excusedDates?: string[];

@@ -211,6 +211,25 @@ export function useIncomeStore(todayKey: string) {
     }));
   }, []);
 
+  const setDayTargetOverride = useCallback(
+    (dateKey: string, dailyMinimum: number) => {
+      const cleanMin = roundMoney(dailyMinimum);
+      if (cleanMin <= 0) return;
+
+      mutateWithUndo(
+        (prev) => ({
+          ...prev,
+          dayTargetOverrides: {
+            ...(prev.dayTargetOverrides ?? {}),
+            [dateKey]: cleanMin,
+          },
+        }),
+        `Updated goal to ${data.settings.currencySymbol}${cleanMin.toLocaleString('en-US')}`
+      );
+    },
+    [mutateWithUndo, data.settings.currencySymbol]
+  );
+
   const updateSettings = useCallback(
     (settings: AppSettings) => {
       setData((prev) => {
@@ -251,6 +270,11 @@ export function useIncomeStore(todayKey: string) {
           settings.workdaysPerWeek
         );
 
+        const nextDayOverrides = { ...(prev.dayTargetOverrides ?? {}) };
+        if (minChanged && nextDayOverrides[todayKey] !== undefined) {
+          delete nextDayOverrides[todayKey];
+        }
+
         return {
           ...prev,
           settings: {
@@ -261,6 +285,7 @@ export function useIncomeStore(todayKey: string) {
             onboardingCompleted: settings.onboardingCompleted ?? true,
           },
           targetHistory: nextHistory,
+          dayTargetOverrides: nextDayOverrides,
         };
       });
     },
@@ -340,6 +365,7 @@ export function useIncomeStore(todayKey: string) {
     setWeekRestDay,
     toggleExcusedDay,
     dismissCheckIn,
+    setDayTargetOverride,
     updateSettings,
     completeOnboarding,
     importData,
