@@ -1,9 +1,13 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Check,
+  Cloud,
+  CloudOff,
   Database,
   Download,
+  LogOut,
   Moon,
+  RefreshCw,
   RotateCcw,
   Save,
   Smartphone,
@@ -11,7 +15,9 @@ import {
   Upload,
 } from 'lucide-react';
 import type { AppData, AppSettings, Weekday } from '../../types';
+import type { SyncStatus } from '../../hooks/useAuthSync';
 import type { ThemeMode } from '../../hooks/useTheme';
+import type { AuthUser } from '../../lib/api';
 import { formatCurrency, WEEKDAY_NAMES_FULL } from '../../lib/dates';
 import { exportBackupJson } from '../../lib/export';
 import { normalizeAppData } from '../../lib/storage';
@@ -19,10 +25,16 @@ import { normalizeAppData } from '../../lib/storage';
 interface SettingsViewProps {
   data: AppData;
   theme: ThemeMode;
+  user: AuthUser | null;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
   onSetTheme: (mode: ThemeMode) => void;
   onUpdateSettings: (settings: AppSettings) => void;
   onImportData: (imported: AppData) => void;
   onResetAllData: () => void;
+  onOpenAuth: (mode?: 'login' | 'register') => void;
+  onSyncNow: () => void;
+  onLogout: () => void;
 }
 
 const CURRENCY_PRESETS = ['$', '£', '€', '¥', 'A$', 'C$'];
@@ -30,10 +42,16 @@ const CURRENCY_PRESETS = ['$', '£', '€', '¥', 'A$', 'C$'];
 export function SettingsView({
   data,
   theme,
+  user,
+  syncStatus,
+  lastSyncedAt,
   onSetTheme,
   onUpdateSettings,
   onImportData,
   onResetAllData,
+  onOpenAuth,
+  onSyncNow,
+  onLogout,
 }: SettingsViewProps) {
   const [dailyMin, setDailyMin] = useState(String(data.settings.dailyMinimum));
   const [workdays, setWorkdays] = useState(data.settings.workdaysPerWeek);
@@ -45,6 +63,22 @@ export function SettingsView({
   const [importStatus, setImportStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setDailyMin(String(data.settings.dailyMinimum));
+    setWorkdays(data.settings.workdaysPerWeek);
+    setDefaultRestDay(data.settings.defaultRestDay);
+    setWeekStartsOn(data.settings.weekStartsOn);
+    setCurrencySymbol(data.settings.currencySymbol);
+    setUserName(data.settings.userName ?? '');
+  }, [
+    data.settings.dailyMinimum,
+    data.settings.workdaysPerWeek,
+    data.settings.defaultRestDay,
+    data.settings.weekStartsOn,
+    data.settings.currencySymbol,
+    data.settings.userName,
+  ]);
 
   const parsedDaily = Number.parseFloat(dailyMin);
   const validDaily = Number.isFinite(parsedDaily) && parsedDaily > 0 ? parsedDaily : 0;
@@ -102,6 +136,114 @@ export function SettingsView({
           Settings
         </h1>
       </div>
+
+      {/* Cloud Sync & Account */}
+      <section className="surface-card rounded-[24px] border border-slate-200/70 bg-white p-5 sm:p-6 dark:border-[#262E43] dark:bg-[#171C2B]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                user
+                  ? 'bg-[#CCEFEF] text-[#155E63] dark:bg-[#193338] dark:text-[#8CE3CB]'
+                  : 'bg-[#F3F5F8] text-[#64708A] dark:bg-[#1F2537] dark:text-[#8E9AB2]'
+              }`}
+            >
+              {syncStatus === 'offline' ? (
+                <CloudOff className="h-5 w-5" />
+              ) : (
+                <Cloud className="h-5 w-5" />
+              )}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                  Cloud Sync &amp; Account
+                </h2>
+                {user ? (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      syncStatus === 'synced'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-[#8CE3CB]'
+                        : syncStatus === 'syncing'
+                          ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
+                          : syncStatus === 'offline'
+                            ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                            : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+                    }`}
+                  >
+                    {syncStatus === 'synced'
+                      ? 'Synced'
+                      : syncStatus === 'syncing'
+                        ? 'Syncing…'
+                        : syncStatus === 'offline'
+                          ? 'Offline (queued)'
+                          : 'Sync paused'}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center rounded-full bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#64708A] dark:bg-[#1F2537] dark:text-[#8E9AB2]">
+                    Guest / Local Mode
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-[#64708A] dark:text-[#8E9AB2]">
+                {user
+                  ? `Signed in as ${user.email}${
+                      lastSyncedAt
+                        ? ` · Last synced ${new Date(lastSyncedAt).toLocaleTimeString([], {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}`
+                        : ''
+                    }`
+                  : 'Sign in or create a free account to keep your earnings synced across iPhone, Android, and desktop.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onSyncNow}
+                  disabled={syncStatus === 'syncing'}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F5F7FA] px-4 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] disabled:opacity-50 dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                  />
+                  Sync Now
+                </button>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50/60 px-4 text-xs font-semibold text-rose-700 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="inline-flex h-10 items-center rounded-full border border-slate-200/80 bg-[#F5F7FA] px-4 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('register')}
+                  className="inline-flex h-10 items-center rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+                >
+                  Create Account
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* Appearance Theme Switcher */}
       <section className="surface-card flex flex-col gap-3 rounded-[24px] border border-slate-200/70 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-[#262E43] dark:bg-[#171C2B]">
@@ -328,8 +470,13 @@ export function SettingsView({
               Data & Backups
             </h2>
             <p className="text-xs text-[#64708A] dark:text-[#8E9AB2]">
-              Stored privately in your browser ({totalLoggedDays}{' '}
-              {totalLoggedDays === 1 ? 'day' : 'days'} with logged earnings)
+              {user
+                ? `Synced to cloud & cached offline (${totalLoggedDays} ${
+                    totalLoggedDays === 1 ? 'day' : 'days'
+                  } with logged earnings)`
+                : `Stored privately in your browser (${totalLoggedDays} ${
+                    totalLoggedDays === 1 ? 'day' : 'days'
+                  } with logged earnings)`}
             </p>
           </div>
         </div>

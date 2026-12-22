@@ -268,6 +268,10 @@ export function useIncomeStore(todayKey: string) {
     [showToast]
   );
 
+  const hydrateFromCloud = useCallback((cloudData: AppData) => {
+    setData(cloudData);
+  }, []);
+
   const resetAllData = useCallback(() => {
     setData((prev) =>
       createInitialAppData({
@@ -294,6 +298,7 @@ export function useIncomeStore(todayKey: string) {
     updateSettings,
     completeOnboarding,
     importData,
+    hydrateFromCloud,
     resetAllData,
   };
 }

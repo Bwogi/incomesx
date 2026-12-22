@@ -10,6 +10,7 @@ import {
   Sun,
 } from 'lucide-react';
 import type { ThemeMode } from '../../hooks/useTheme';
+import type { AuthUser } from '../../lib/api';
 import { formatCurrency } from '../../lib/dates';
 import { ProgressRing } from '../ui/ProgressRing';
 
@@ -18,8 +19,10 @@ interface LandingPageProps {
   currency: string;
   initialDailyMinimum: number;
   hasExistingData: boolean;
+  user: AuthUser | null;
   onToggleTheme: () => void;
   onLaunchApp: (dailyMinimum?: number) => void;
+  onOpenAuth: (mode?: 'login' | 'register') => void;
 }
 
 const DAILY_OPTIONS = [150, 200, 300, 400, 500];
@@ -39,8 +42,10 @@ export function LandingPage({
   currency,
   initialDailyMinimum,
   hasExistingData,
+  user,
   onToggleTheme,
   onLaunchApp,
+  onOpenAuth,
 }: LandingPageProps) {
   const [selectedDaily, setSelectedDaily] = useState<number>(initialDailyMinimum || 300);
 
@@ -84,6 +89,16 @@ export function LandingPage({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {!user && (
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                className="inline-flex h-9 shrink-0 items-center rounded-full border border-slate-200/90 bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#1E2438] transition hover:bg-slate-200/70 dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#2A334B]"
+              >
+                Sign in
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onToggleTheme}
@@ -99,7 +114,7 @@ export function LandingPage({
               onClick={() => onLaunchApp()}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
             >
-              <span>{hasExistingData ? 'Open App' : 'Launch App'}</span>
+              <span>{hasExistingData || user ? 'Open App' : 'Launch App'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

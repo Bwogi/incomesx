@@ -1,4 +1,4 @@
-const CACHE_NAME = 'more2day-v3';
+const CACHE_NAME = 'more2day-v4';
 const STATIC_ASSETS = [
   '/manifest.webmanifest',
   '/icon.svg',
@@ -51,6 +51,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   // 1. Immutable hashed Vite assets (/assets/*): Cache-first, ZERO wasted network fetches!
   if (url.pathname.startsWith('/assets/')) {
