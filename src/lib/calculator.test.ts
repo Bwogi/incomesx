@@ -233,4 +233,37 @@ describe('more2day calculator', () => {
     const week = computeWeekSummary('2026-12-07', data, '2026-12-10');
     expect(week.weeklyTarget).toBe(1800);
   });
+
+  it('supports multiple default days off (e.g. Sat & Sun off = 5 workdays / $1,500 week) and skips them in streaks', () => {
+    let data = createInitialAppData({ dailyMinimum: 300, defaultRestDays: [0, 6] });
+    // Week of Mon Dec 7 – Sun Dec 13, 2026: Sat Dec 12 & Sun Dec 13 are rest days
+    const week = computeWeekSummary('2026-12-07', data, '2026-12-10');
+    expect(week.workdaysTotal).toBe(5);
+    expect(week.weeklyTarget).toBe(1500);
+    expect(week.restDayDates).toEqual(['2026-12-12', '2026-12-13']);
+    expect(week.days.find((d) => d.date === '2026-12-12')?.isRestDay).toBe(true);
+    expect(week.days.find((d) => d.date === '2026-12-13')?.isRestDay).toBe(true);
+
+    // Fri Dec 11 hit ($300), Sat Dec 12 off, Sun Dec 13 off, Mon Dec 14 hit ($310) -> 2-day streak!
+    data = addIncome(data, '2026-12-11', 300);
+    data = addIncome(data, '2026-12-14', 310);
+    expect(computeWorkdayStreak(data, '2026-12-14')).toBe(2);
+  });
+
+  it('supports multi-day per-week overrides (adding extra days off or working all 7 days)', () => {
+    const data = createInitialAppData({ dailyMinimum: 300, defaultRestDays: [0] });
+    // Take 3 days off this week (Wed Dec 9, Sat Dec 12, Sun Dec 13) -> 4 workdays = $1,200
+    data.weekRestDayOverrides['2026-12-07'] = ['2026-12-09', '2026-12-12', '2026-12-13'];
+    const lightWeek = computeWeekSummary('2026-12-07', data, '2026-12-10');
+    expect(lightWeek.workdaysTotal).toBe(4);
+    expect(lightWeek.weeklyTarget).toBe(1200);
+    expect(lightWeek.restDayDates).toEqual(['2026-12-09', '2026-12-12', '2026-12-13']);
+
+    // Work all 7 days in another week via empty override [] -> 7 workdays = $2,100
+    data.weekRestDayOverrides['2026-12-14'] = [];
+    const fullWeek = computeWeekSummary('2026-12-14', data, '2026-12-15');
+    expect(fullWeek.workdaysTotal).toBe(7);
+    expect(fullWeek.weeklyTarget).toBe(2100);
+    expect(fullWeek.restDayDates).toEqual([]);
+  });
 });

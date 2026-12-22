@@ -6,6 +6,7 @@ import type {
   MonthSummary,
   MonthWeekSlice,
   SourceBreakdownItem,
+  Weekday,
   WeekSummary,
 } from '../types';
 import {
@@ -23,16 +24,56 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dailyMinimum: 300,
   workdaysPerWeek: 6,
   defaultRestDay: 0, // Sunday
+  defaultRestDays: [0], // Sunday
   weekStartsOn: 1, // Monday
   currencySymbol: '$',
   userName: '',
   onboardingCompleted: false,
 };
 
+export function normalizeRestDays(
+  restDays?: Weekday[],
+  legacyRestDay: Weekday = 0,
+  legacyWorkdaysPerWeek = 6
+): Weekday[] {
+  if (Array.isArray(restDays)) {
+    const valid = Array.from(
+      new Set(
+        restDays.filter(
+          (d): d is Weekday => typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 6
+        )
+      )
+    ).sort((a, b) => a - b);
+    // Keep at least 1 workday per week
+    return valid.slice(0, 6);
+  }
+  if (legacyWorkdaysPerWeek >= 7) return [];
+  return [legacyRestDay];
+}
+
+export function getDefaultRestDays(settings: AppSettings): Weekday[] {
+  return normalizeRestDays(
+    settings.defaultRestDays,
+    settings.defaultRestDay,
+    settings.workdaysPerWeek
+  );
+}
+
 export function createInitialAppData(settings: Partial<AppSettings> = {}): AppData {
+  const mergedRestDays = normalizeRestDays(
+    settings.defaultRestDays,
+    settings.defaultRestDay ?? DEFAULT_SETTINGS.defaultRestDay,
+    settings.workdaysPerWeek ?? DEFAULT_SETTINGS.workdaysPerWeek
+  );
   return {
     version: 1,
-    settings: { ...DEFAULT_SETTINGS, ...settings },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...settings,
+      defaultRestDays: mergedRestDays,
+      defaultRestDay: mergedRestDays[0] ?? DEFAULT_SETTINGS.defaultRestDay,
+      workdaysPerWeek: 7 - mergedRestDays.length,
+    },
     days: {},
     weekRestDayOverrides: {},
     targetHistory: [],
@@ -110,18 +151,33 @@ function computeRemainingPace(
 }
 
 /**
- * Resolves which date in a 7-day week is the designated rest day.
- * Returns '' if workdaysPerWeek === 7 (no rest day).
+ * Resolves all designated rest-day dates in a 7-day week (0 to 6 dates).
+ * Supports both modern array overrides and legacy single-string overrides.
  */
-export function getRestDayForWeek(weekStartKey: string, data: AppData): string {
-  if (data.settings.workdaysPerWeek >= 7) return '';
+export function getRestDaysForWeek(weekStartKey: string, data: AppData): string[] {
   const dates = getWeekDates(weekStartKey);
   const override = data.weekRestDayOverrides[weekStartKey];
-  if (override && dates.includes(override)) {
-    return override;
+
+  if (Array.isArray(override)) {
+    return Array.from(new Set(override.filter((d) => dates.includes(d))))
+      .sort()
+      .slice(0, 6);
   }
-  const match = dates.find((d) => getWeekday(d) === data.settings.defaultRestDay);
-  return match ?? dates[dates.length - 1];
+
+  if (typeof override === 'string' && override !== '' && dates.includes(override)) {
+    return [override];
+  }
+
+  const defaultRestDays = getDefaultRestDays(data.settings);
+  if (defaultRestDays.length === 0) return [];
+  return dates.filter((d) => defaultRestDays.includes(getWeekday(d)));
+}
+
+/**
+ * Legacy helper returning the first designated rest day in a week (or '' if none).
+ */
+export function getRestDayForWeek(weekStartKey: string, data: AppData): string {
+  return getRestDaysForWeek(weekStartKey, data)[0] ?? '';
 }
 
 export function computeDaySummary(
@@ -130,8 +186,8 @@ export function computeDaySummary(
   todayKey: string
 ): DaySummary {
   const weekStartKey = getWeekStartKey(dateKey, data.settings.weekStartsOn);
-  const restDayDate = getRestDayForWeek(weekStartKey, data);
-  const isRestDay = restDayDate !== '' && dateKey === restDayDate;
+  const restDayDates = getRestDaysForWeek(weekStartKey, data);
+  const isRestDay = restDayDates.includes(dateKey);
   const isExcusedDay = !isRestDay && (data.excusedDates?.includes(dateKey) ?? false);
   const weekday = getWeekday(dateKey);
 
@@ -279,7 +335,8 @@ export function computeWeekSummary(
 ): WeekSummary {
   const weekDates = getWeekDates(weekStartKey);
   const weekEndKey = addDays(weekStartKey, 6);
-  const restDayDate = getRestDayForWeek(weekStartKey, data);
+  const restDayDates = getRestDaysForWeek(weekStartKey, data);
+  const restDayDate = restDayDates[0] ?? '';
   const days = weekDates.map((d) => computeDaySummary(d, data, todayKey));
 
   const workdays = days.filter((d) => !d.isRestDay && !d.isExcusedDay);
@@ -318,6 +375,7 @@ export function computeWeekSummary(
     weekStartKey,
     weekEndKey,
     restDayDate,
+    restDayDates,
     days,
     weeklyTarget,
     elapsedTarget,

@@ -47,7 +47,7 @@ export function TodayMissionHero({
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [goalDraft, setGoalDraft] = useState(String(settings.dailyMinimum));
 
-  const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = settings;
+  const { currencySymbol: cur, dailyMinimum } = settings;
 
   const pct =
     selectedDay.target > 0
@@ -293,20 +293,18 @@ export function TodayMissionHero({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {workdaysPerWeek < 7 && (
-            <button
-              type="button"
-              onClick={onToggleRestDay}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
-                selectedDay.isRestDay
-                  ? 'border-[#8CE3CB]/60 bg-[#E6F7F4] text-[#11684E] dark:border-[#8CE3CB]/40 dark:bg-[#1B3A3A] dark:text-[#8CE3CB]'
-                  : 'border-slate-200/80 bg-[#F5F7FA] text-[#4C5870] hover:bg-[#ECEFF5] dark:border-[#2C354D] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#283047]'
-              }`}
-            >
-              <Coffee className="h-3.5 w-3.5" />
-              {selectedDay.isRestDay ? 'Switch to Workday' : 'Set as Day Off'}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onToggleRestDay}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+              selectedDay.isRestDay
+                ? 'border-[#8CE3CB]/60 bg-[#E6F7F4] text-[#11684E] dark:border-[#8CE3CB]/40 dark:bg-[#1B3A3A] dark:text-[#8CE3CB]'
+                : 'border-slate-200/80 bg-[#F5F7FA] text-[#4C5870] hover:bg-[#ECEFF5] dark:border-[#2C354D] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#283047]'
+            }`}
+          >
+            <Coffee className="h-3.5 w-3.5" />
+            {selectedDay.isRestDay ? 'Switch to Workday' : 'Set as Day Off'}
+          </button>
 
           {!selectedDay.isRestDay && (
             <button

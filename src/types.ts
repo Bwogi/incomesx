@@ -14,8 +14,9 @@ export interface DayRecord {
 
 export interface AppSettings {
   dailyMinimum: number; // default 300
-  workdaysPerWeek: number; // default 6
-  defaultRestDay: Weekday; // default 0 (Sunday)
+  workdaysPerWeek: number; // derived: 7 - defaultRestDays.length (default 6)
+  defaultRestDay: Weekday; // legacy primary rest day (default 0 = Sunday)
+  defaultRestDays?: Weekday[]; // 0 to 6 weekdays off (default [0] = Sunday)
   weekStartsOn: 0 | 1; // 1 = Monday (default), 0 = Sunday
   currencySymbol: string; // default '$'
   userName?: string;
@@ -32,10 +33,10 @@ export interface AppData {
   settings: AppSettings;
   days: Record<string, DayRecord>;
   /**
-   * Maps a weekStartKey (YYYY-MM-DD) -> date string (YYYY-MM-DD) of the chosen rest day for that week.
-   * Allows a flexible rest day each week while defaulting to settings.defaultRestDay.
+   * Maps a weekStartKey (YYYY-MM-DD) -> date string (legacy single day) or array of date strings (YYYY-MM-DD)
+   * of the chosen rest days for that week. Allows flexible 0..6 days off per week.
    */
-  weekRestDayOverrides: Record<string, string>;
+  weekRestDayOverrides: Record<string, string | string[]>;
   /**
    * Effective-dated dailyMinimum history so raising/lowering your goal never rewrites past reports.
    */
@@ -96,6 +97,7 @@ export interface WeekSummary {
   weekStartKey: string;
   weekEndKey: string;
   restDayDate: string;
+  restDayDates: string[];
   days: DaySummary[];
   weeklyTarget: number;
   elapsedTarget: number; // includes past workdays; optionally excludes/includes today cleanly

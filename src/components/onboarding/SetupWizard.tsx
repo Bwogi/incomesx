@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Cloud, Moon, Plus, Sun } from 'lucide-react';
 import type { AppSettings, Weekday } from '../../types';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { AuthUser } from '../../lib/api';
+import { getDefaultRestDays } from '../../lib/calculator';
 import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
 
 interface SetupWizardProps {
@@ -18,6 +19,12 @@ interface SetupWizardProps {
 const DAILY_PRESETS = [150, 200, 300, 400, 500];
 const CURRENCY_PRESETS = ['$', '£', '€', '¥', 'A$', 'C$'];
 
+const SCHEDULE_PRESETS: Array<{ label: string; restDays: Weekday[] }> = [
+  { label: 'Sun off (6d)', restDays: [0] },
+  { label: 'Sat & Sun off (5d)', restDays: [0, 6] },
+  { label: 'No days off (7d)', restDays: [] },
+];
+
 export function SetupWizard({
   settings,
   theme,
@@ -28,8 +35,7 @@ export function SetupWizard({
   onComplete,
 }: SetupWizardProps) {
   const [dailyInput, setDailyInput] = useState(String(settings.dailyMinimum));
-  const [workdays, setWorkdays] = useState<number>(settings.workdaysPerWeek || 6);
-  const [restDay, setRestDay] = useState<Weekday>(settings.defaultRestDay);
+  const [restDays, setRestDays] = useState<Weekday[]>(() => getDefaultRestDays(settings));
   const [currencySymbol, setCurrencySymbol] = useState(settings.currencySymbol || '$');
   const [nameInput, setNameInput] = useState(
     user ? settings.userName || user.displayName || '' : ''
@@ -45,6 +51,7 @@ export function SetupWizard({
     }
   }, [user, settings.userName, nameInput]);
 
+  const workdays = 7 - restDays.length;
   const parsedDaily = Number.parseFloat(dailyInput);
   const validDaily = Number.isFinite(parsedDaily) && parsedDaily > 0 ? parsedDaily : 300;
   const weeklyGoal = validDaily * workdays;
@@ -55,14 +62,32 @@ export function SetupWizard({
   // Only show optional name field if signed in AND we don't already have their name from signup
   const needsNamePrompt = Boolean(user && !user.displayName?.trim() && !settings.userName?.trim());
 
+  function toggleRestDay(day: Weekday) {
+    setRestDays((prev) => {
+      if (prev.includes(day)) {
+        return prev.filter((d) => d !== day);
+      }
+      // Always keep at least 1 workday per week
+      if (prev.length >= 6) return prev;
+      return [...prev, day].sort((a, b) => a - b);
+    });
+  }
+
+  function isPresetActive(preset: Weekday[]): boolean {
+    return (
+      preset.length === restDays.length && preset.every((day, idx) => restDays[idx] === day)
+    );
+  }
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     onComplete({
       dailyMinimum: Math.round(validDaily * 100) / 100,
       workdaysPerWeek: workdays,
-      defaultRestDay: restDay,
+      defaultRestDays: restDays,
+      defaultRestDay: restDays[0] ?? 0,
       currencySymbol: cur,
-      userName: user ? (nameInput.trim() || user.displayName || '') : '',
+      userName: user ? nameInput.trim() || user.displayName || '' : '',
     });
   }
 
@@ -124,7 +149,7 @@ export function SetupWizard({
               Set your daily plan to win every day
             </h1>
             <p className="mt-1.5 text-sm text-[#64708A] dark:text-[#8E9AB2]">
-              Pick your daily minimum and weekly schedule. You can adjust either anytime.
+              Pick your daily minimum and usual days off. You can adjust either anytime.
             </p>
           </div>
 
@@ -148,7 +173,7 @@ export function SetupWizard({
             </div>
             <div className="rounded-2xl bg-[#DFEEC7] p-3 dark:border dark:border-[#364B33] dark:bg-[#243222]">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#36522C] dark:text-[#A8CFA0]">
-                Monthly ({approxMonthlyWorkdays}d)
+                Monthly (~{approxMonthlyWorkdays}d)
               </p>
               <p className="mt-0.5 text-lg font-extrabold text-[#11684E] tabular-nums sm:text-xl dark:text-[#8CE3CB]">
                 {formatCurrency(monthlyGoal, cur)}
@@ -202,64 +227,74 @@ export function SetupWizard({
               </div>
             </div>
 
-            {/* 2. Weekly Schedule & Usual Day Off */}
-            <div className="space-y-3">
-              <div>
-                <span className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
-                  2. Workdays per week
+            {/* 2. Usual Days Off (Multi-select: 0 to 6 days off) */}
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
+                  2. Usual days off (tap any — 1, 2, or more)
                 </span>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setWorkdays(6)}
-                    className={`h-10 rounded-full px-4 text-xs font-semibold transition ${
-                      workdays === 6
-                        ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
-                        : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
-                    }`}
-                  >
-                    6 days / week (1 rest day)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setWorkdays(7)}
-                    className={`h-10 rounded-full px-4 text-xs font-semibold transition ${
-                      workdays === 7
-                        ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
-                        : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
-                    }`}
-                  >
-                    7 days / week (every day)
-                  </button>
-                </div>
+                <span className="rounded-full bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#161B2E] tabular-nums dark:bg-[#1F2537] dark:text-[#8CE3CB]">
+                  {workdays} {workdays === 1 ? 'workday' : 'workdays'} ·{' '}
+                  {restDays.length === 0
+                    ? 'no days off'
+                    : `${restDays.length} ${restDays.length === 1 ? 'day' : 'days'} off`}
+                </span>
               </div>
 
-              {workdays < 7 && (
-                <div>
-                  <span className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
-                    Usual day off (you can move it any week)
-                  </span>
-                  <div className="mt-2 grid grid-cols-7 gap-1.5">
-                    {WEEKDAY_NAMES_SHORT.map((dayName, idx) => {
-                      const active = restDay === idx;
-                      return (
-                        <button
-                          key={dayName}
-                          type="button"
-                          onClick={() => setRestDay(idx as Weekday)}
-                          className={`h-10 rounded-full text-xs font-semibold transition ${
-                            active
-                              ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
-                              : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
-                          }`}
-                        >
-                          {dayName}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              {/* Quick schedule presets */}
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {SCHEDULE_PRESETS.map((preset) => {
+                  const active = isPresetActive(preset.restDays);
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setRestDays(preset.restDays)}
+                      className={`h-8 rounded-full px-3 text-[11px] font-semibold transition ${
+                        active
+                          ? 'bg-[#1B7A7E] text-white dark:bg-[#8CE3CB]/20 dark:text-[#8CE3CB] dark:ring-1 dark:ring-[#8CE3CB]/50'
+                          : 'bg-[#F5F7FA] text-[#54607A] hover:bg-[#E7EBF2] dark:bg-[#1B2234] dark:text-[#98A4BC] dark:hover:bg-[#242C42]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Multi-select weekday pills */}
+              <div className="mt-2.5 grid grid-cols-7 gap-1.5">
+                {WEEKDAY_NAMES_SHORT.map((dayName, idx) => {
+                  const weekday = idx as Weekday;
+                  const active = restDays.includes(weekday);
+                  const disabled = !active && restDays.length >= 6;
+                  return (
+                    <button
+                      key={dayName}
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={active}
+                      onClick={() => toggleRestDay(weekday)}
+                      className={`flex h-11 flex-col items-center justify-center rounded-2xl text-xs font-semibold transition disabled:opacity-40 ${
+                        active
+                          ? 'bg-[#1E2438] text-white shadow-xs dark:bg-[#8CE3CB] dark:text-[#141926]'
+                          : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
+                      }`}
+                    >
+                      <span>{dayName}</span>
+                      <span
+                        className={`text-[9px] font-medium ${
+                          active
+                            ? 'text-[#8CE3CB] dark:text-[#141926]/80'
+                            : 'text-[#8B97AE] dark:text-[#6E7A94]'
+                        }`}
+                      >
+                        {active ? 'Off' : 'Work'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* 3. Currency */}

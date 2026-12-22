@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppData, AppSettings } from '../types';
-import { createInitialAppData, roundMoney } from '../lib/calculator';
+import { createInitialAppData, getRestDaysForWeek, normalizeRestDays, roundMoney } from '../lib/calculator';
 import { generateId, loadAppData, saveAppData } from '../lib/storage';
 
 export interface UndoToastState {
@@ -147,20 +147,41 @@ export function useIncomeStore(todayKey: string) {
     [mutateWithUndo]
   );
 
-  const setWeekRestDay = useCallback(
-    (weekStartKey: string, restDayDate: string) => {
+  const toggleWeekRestDay = useCallback(
+    (weekStartKey: string, dateKey: string) => {
+      const currentRestDays = getRestDaysForWeek(weekStartKey, data);
+      const isCurrentlyRest = currentRestDays.includes(dateKey);
+
+      if (!isCurrentlyRest && currentRestDays.length >= 6) {
+        showToast('Keep at least 1 workday in the week', false);
+        return;
+      }
+
       mutateWithUndo(
-        (prev) => ({
-          ...prev,
-          weekRestDayOverrides: {
-            ...prev.weekRestDayOverrides,
-            [weekStartKey]: restDayDate,
-          },
-        }),
-        'Updated week’s day off'
+        (prev) => {
+          const prevRestDays = getRestDaysForWeek(weekStartKey, prev);
+          const nextRestDays = prevRestDays.includes(dateKey)
+            ? prevRestDays.filter((d) => d !== dateKey)
+            : [...prevRestDays, dateKey].sort();
+          return {
+            ...prev,
+            weekRestDayOverrides: {
+              ...prev.weekRestDayOverrides,
+              [weekStartKey]: nextRestDays,
+            },
+          };
+        },
+        isCurrentlyRest ? 'Switched back to workday' : 'Marked as day off'
       );
     },
-    [mutateWithUndo]
+    [data, mutateWithUndo, showToast]
+  );
+
+  const setWeekRestDay = useCallback(
+    (weekStartKey: string, restDayDate: string) => {
+      toggleWeekRestDay(weekStartKey, restDayDate);
+    },
+    [toggleWeekRestDay]
   );
 
   const toggleExcusedDay = useCallback(
@@ -224,10 +245,19 @@ export function useIncomeStore(todayKey: string) {
           nextHistory.sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
         }
 
+        const normalizedRestDays = normalizeRestDays(
+          settings.defaultRestDays,
+          settings.defaultRestDay,
+          settings.workdaysPerWeek
+        );
+
         return {
           ...prev,
           settings: {
             ...settings,
+            defaultRestDays: normalizedRestDays,
+            defaultRestDay: normalizedRestDays[0] ?? 0,
+            workdaysPerWeek: 7 - normalizedRestDays.length,
             onboardingCompleted: settings.onboardingCompleted ?? true,
           },
           targetHistory: nextHistory,
@@ -240,10 +270,21 @@ export function useIncomeStore(todayKey: string) {
   const completeOnboarding = useCallback(
     (partial: Partial<AppSettings>) => {
       setData((prev) => {
-        const nextSettings = {
+        const merged = {
           ...prev.settings,
           ...partial,
           onboardingCompleted: true,
+        };
+        const normalizedRestDays = normalizeRestDays(
+          merged.defaultRestDays,
+          merged.defaultRestDay,
+          merged.workdaysPerWeek
+        );
+        const nextSettings: AppSettings = {
+          ...merged,
+          defaultRestDays: normalizedRestDays,
+          defaultRestDay: normalizedRestDays[0] ?? 0,
+          workdaysPerWeek: 7 - normalizedRestDays.length,
         };
         const hasAnyRealEntries = Object.values(prev.days).some(
           (d) => d.entries.length > 0

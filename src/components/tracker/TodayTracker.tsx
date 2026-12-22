@@ -40,7 +40,7 @@ export function TodayTracker({
   onChangeDailyMinimum,
   onJumpToReports,
 }: TodayTrackerProps) {
-  const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
+  const { currencySymbol: cur, dailyMinimum } = data.settings;
 
   const amountStillNeededForDay =
     selectedDay.isRestDay || selectedDay.isExcusedDay
@@ -53,17 +53,7 @@ export function TodayTracker({
       : 0;
 
   function handleToggleRestDay() {
-    if (selectedDay.isRestDay) {
-      const fallback =
-        weekSummary.days.find(
-          (d) => d.weekday === data.settings.defaultRestDay && d.date !== selectedDate
-        )?.date ??
-        weekSummary.days.find((d) => d.date !== selectedDate)?.date ??
-        selectedDate;
-      onSetWeekRestDay(weekSummary.weekStartKey, fallback);
-    } else {
-      onSetWeekRestDay(weekSummary.weekStartKey, selectedDate);
-    }
+    onSetWeekRestDay(weekSummary.weekStartKey, selectedDate);
   }
 
   return (
@@ -100,7 +90,7 @@ export function TodayTracker({
             <KpiCard
               tone="aqua"
               icon={<CalendarCheck2 className="h-3.5 w-3.5" />}
-              label={`Week (${workdaysPerWeek}d)`}
+              label={`Week (${weekSummary.workdaysTotal}d)`}
               value={formatCurrency(weekSummary.totalEarned, cur)}
               valueSuffix={`/ ${formatCurrency(weekSummary.weeklyTarget, cur)}`}
               rightVisual={

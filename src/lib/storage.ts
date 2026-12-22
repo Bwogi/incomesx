@@ -1,5 +1,5 @@
-import type { AppData } from '../types';
-import { createInitialAppData, DEFAULT_SETTINGS } from './calculator';
+import type { AppData, Weekday } from '../types';
+import { createInitialAppData, DEFAULT_SETTINGS, normalizeRestDays } from './calculator';
 
 const STORAGE_KEY = 'more2day:data:v1';
 const LEGACY_STORAGE_KEY = 'income-stabilizer:data:v1';
@@ -28,6 +28,24 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
   if (!input || typeof input !== 'object') {
     return createInitialAppData();
   }
+  const rawWorkdays =
+    typeof input.settings?.workdaysPerWeek === 'number' &&
+    input.settings.workdaysPerWeek >= 1 &&
+    input.settings.workdaysPerWeek <= 7
+      ? Math.round(input.settings.workdaysPerWeek)
+      : DEFAULT_SETTINGS.workdaysPerWeek;
+  const rawLegacyRestDay =
+    typeof input.settings?.defaultRestDay === 'number' &&
+    input.settings.defaultRestDay >= 0 &&
+    input.settings.defaultRestDay <= 6
+      ? (Math.round(input.settings.defaultRestDay) as Weekday)
+      : DEFAULT_SETTINGS.defaultRestDay;
+  const defaultRestDays = normalizeRestDays(
+    input.settings?.defaultRestDays,
+    rawLegacyRestDay,
+    rawWorkdays
+  );
+
   const settings = {
     ...DEFAULT_SETTINGS,
     ...(input.settings ?? {}),
@@ -35,20 +53,27 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
       typeof input.settings?.dailyMinimum === 'number' && input.settings.dailyMinimum > 0
         ? input.settings.dailyMinimum
         : DEFAULT_SETTINGS.dailyMinimum,
-    workdaysPerWeek:
-      typeof input.settings?.workdaysPerWeek === 'number' &&
-      input.settings.workdaysPerWeek >= 1 &&
-      input.settings.workdaysPerWeek <= 7
-        ? Math.round(input.settings.workdaysPerWeek)
-        : DEFAULT_SETTINGS.workdaysPerWeek,
+    defaultRestDays,
+    defaultRestDay: defaultRestDays[0] ?? DEFAULT_SETTINGS.defaultRestDay,
+    workdaysPerWeek: 7 - defaultRestDays.length,
   };
 
   const days =
     input.days && typeof input.days === 'object' ? input.days : {};
-  const weekRestDayOverrides =
+  const rawOverrides =
     input.weekRestDayOverrides && typeof input.weekRestDayOverrides === 'object'
       ? input.weekRestDayOverrides
       : {};
+  const weekRestDayOverrides: Record<string, string | string[]> = {};
+  for (const [weekKey, val] of Object.entries(rawOverrides)) {
+    if (typeof val === 'string') {
+      weekRestDayOverrides[weekKey] = val;
+    } else if (Array.isArray(val)) {
+      weekRestDayOverrides[weekKey] = Array.from(
+        new Set(val.filter((d): d is string => typeof d === 'string'))
+      );
+    }
+  }
   const targetHistory = Array.isArray(input.targetHistory)
     ? input.targetHistory
         .filter(

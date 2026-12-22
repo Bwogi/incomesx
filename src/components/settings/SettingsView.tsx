@@ -18,7 +18,8 @@ import type { AppData, AppSettings, Weekday } from '../../types';
 import type { SyncStatus } from '../../hooks/useAuthSync';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { AuthUser } from '../../lib/api';
-import { formatCurrency, WEEKDAY_NAMES_FULL } from '../../lib/dates';
+import { getDefaultRestDays } from '../../lib/calculator';
+import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
 import { exportBackupJson } from '../../lib/export';
 import { normalizeAppData } from '../../lib/storage';
 
@@ -54,8 +55,9 @@ export function SettingsView({
   onLogout,
 }: SettingsViewProps) {
   const [dailyMin, setDailyMin] = useState(String(data.settings.dailyMinimum));
-  const [workdays, setWorkdays] = useState(data.settings.workdaysPerWeek);
-  const [defaultRestDay, setDefaultRestDay] = useState<Weekday>(data.settings.defaultRestDay);
+  const [defaultRestDays, setDefaultRestDays] = useState<Weekday[]>(() =>
+    getDefaultRestDays(data.settings)
+  );
   const [weekStartsOn, setWeekStartsOn] = useState<0 | 1>(data.settings.weekStartsOn);
   const [currencySymbol, setCurrencySymbol] = useState(data.settings.currencySymbol);
   const [userName, setUserName] = useState(data.settings.userName ?? '');
@@ -64,25 +66,36 @@ export function SettingsView({
   const [confirmReset, setConfirmReset] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const restDaysKey = getDefaultRestDays(data.settings).join(',');
+
   useEffect(() => {
     setDailyMin(String(data.settings.dailyMinimum));
-    setWorkdays(data.settings.workdaysPerWeek);
-    setDefaultRestDay(data.settings.defaultRestDay);
+    setDefaultRestDays(getDefaultRestDays(data.settings));
     setWeekStartsOn(data.settings.weekStartsOn);
     setCurrencySymbol(data.settings.currencySymbol);
     setUserName(data.settings.userName ?? '');
   }, [
     data.settings.dailyMinimum,
-    data.settings.workdaysPerWeek,
-    data.settings.defaultRestDay,
+    restDaysKey,
     data.settings.weekStartsOn,
     data.settings.currencySymbol,
     data.settings.userName,
   ]);
 
+  const workdays = 7 - defaultRestDays.length;
   const parsedDaily = Number.parseFloat(dailyMin);
   const validDaily = Number.isFinite(parsedDaily) && parsedDaily > 0 ? parsedDaily : 0;
   const computedWeekly = validDaily * workdays;
+
+  function toggleDefaultRestDay(day: Weekday) {
+    setDefaultRestDays((prev) => {
+      if (prev.includes(day)) {
+        return prev.filter((d) => d !== day);
+      }
+      if (prev.length >= 6) return prev;
+      return [...prev, day].sort((a, b) => a - b);
+    });
+  }
 
   function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -90,7 +103,8 @@ export function SettingsView({
     onUpdateSettings({
       dailyMinimum: Math.round(validDaily * 100) / 100,
       workdaysPerWeek: workdays,
-      defaultRestDay,
+      defaultRestDays,
+      defaultRestDay: defaultRestDays[0] ?? 0,
       weekStartsOn,
       currencySymbol: currencySymbol.trim() || '$',
       userName: userName.trim(),
@@ -110,8 +124,7 @@ export function SettingsView({
         const normalized = normalizeAppData(parsed);
         onImportData(normalized);
         setDailyMin(String(normalized.settings.dailyMinimum));
-        setWorkdays(normalized.settings.workdaysPerWeek);
-        setDefaultRestDay(normalized.settings.defaultRestDay);
+        setDefaultRestDays(getDefaultRestDays(normalized.settings));
         setWeekStartsOn(normalized.settings.weekStartsOn);
         setCurrencySymbol(normalized.settings.currencySymbol);
         setUserName(normalized.settings.userName ?? '');
@@ -290,7 +303,7 @@ export function SettingsView({
               Targets & Schedule
             </h2>
             <p className="text-xs text-[#64708A] dark:text-[#8E9AB2]">
-              Configure your daily minimum, weekly schedule, and default rest day
+              Configure your daily minimum, weekly schedule, and usual days off
             </p>
           </div>
           <div className="flex items-center justify-between rounded-2xl bg-[#CCEFEF] px-4 py-2.5 text-[#161B2E] sm:block sm:text-right dark:border dark:border-[#274B52] dark:bg-[#193338] dark:text-[#F2F5FA]">
@@ -322,6 +335,83 @@ export function SettingsView({
             />
           </div>
 
+          {/* Usual Days Off Multi-Select */}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#64708A] dark:text-[#8E9AB2]">
+                Usual Days Off (tap any — 0, 1, 2, or more)
+              </span>
+              <span className="rounded-full bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#161B2E] tabular-nums dark:bg-[#1F2537] dark:text-[#8CE3CB]">
+                {workdays} {workdays === 1 ? 'workday' : 'workdays'}/wk ·{' '}
+                {defaultRestDays.length === 0
+                  ? 'no days off'
+                  : `${defaultRestDays.length} ${defaultRestDays.length === 1 ? 'day' : 'days'} off`}
+              </span>
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[
+                { label: 'Sun off (6d)', days: [0] as Weekday[] },
+                { label: 'Sat & Sun off (5d)', days: [0, 6] as Weekday[] },
+                { label: 'No days off (7d)', days: [] as Weekday[] },
+              ].map((preset) => {
+                const active =
+                  preset.days.length === defaultRestDays.length &&
+                  preset.days.every((d, i) => defaultRestDays[i] === d);
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setDefaultRestDays(preset.days)}
+                    className={`h-8 rounded-full px-3 text-[11px] font-semibold transition ${
+                      active
+                        ? 'bg-[#1B7A7E] text-white dark:bg-[#8CE3CB]/20 dark:text-[#8CE3CB] dark:ring-1 dark:ring-[#8CE3CB]/50'
+                        : 'bg-[#F5F7FA] text-[#54607A] hover:bg-[#E7EBF2] dark:bg-[#1B2234] dark:text-[#98A4BC] dark:hover:bg-[#242C42]'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-2.5 grid max-w-md grid-cols-7 gap-1.5">
+              {WEEKDAY_NAMES_SHORT.map((name, idx) => {
+                const weekday = idx as Weekday;
+                const active = defaultRestDays.includes(weekday);
+                const disabled = !active && defaultRestDays.length >= 6;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={active}
+                    onClick={() => toggleDefaultRestDay(weekday)}
+                    className={`flex h-11 flex-col items-center justify-center rounded-2xl text-xs font-semibold transition disabled:opacity-40 ${
+                      active
+                        ? 'bg-[#1E2438] text-white shadow-xs dark:bg-[#8CE3CB] dark:text-[#141926]'
+                        : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
+                    }`}
+                  >
+                    <span>{name}</span>
+                    <span
+                      className={`text-[9px] font-medium ${
+                        active
+                          ? 'text-[#8CE3CB] dark:text-[#141926]/80'
+                          : 'text-[#8B97AE] dark:text-[#6E7A94]'
+                      }`}
+                    >
+                      {active ? 'Off' : 'Work'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-[#7B879E] dark:text-[#7E8BA3]">
+              You can also toggle any individual day on or off for a specific week on the Today tab.
+            </p>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
             <div>
               <label
@@ -349,49 +439,6 @@ export function SettingsView({
                 Default is {currencySymbol || '$'}300/day. Changes apply from today forward so past
                 reports stay accurate.
               </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="workdays-select"
-                className="block text-xs font-medium text-[#64708A] dark:text-[#8E9AB2]"
-              >
-                Workdays per Week
-              </label>
-              <select
-                id="workdays-select"
-                value={workdays}
-                onChange={(e) => setWorkdays(Number(e.target.value))}
-                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
-              >
-                <option value={6}>6 days a week (1 flexible rest day)</option>
-                <option value={7}>7 days a week (no rest day)</option>
-              </select>
-              <p className="mt-1 text-xs text-[#7B879E] dark:text-[#7E8BA3]">
-                With 6 workdays, you can still move your 1 rest day per week on the Tracker tab.
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="rest-day-select"
-                className="block text-xs font-medium text-[#64708A] dark:text-[#8E9AB2]"
-              >
-                Default Rest Day
-              </label>
-              <select
-                id="rest-day-select"
-                value={defaultRestDay}
-                disabled={workdays >= 7}
-                onChange={(e) => setDefaultRestDay(Number(e.target.value) as Weekday)}
-                className="mt-1.5 h-11 w-full rounded-2xl border border-slate-200/90 bg-[#F5F7FA] px-4 text-base font-semibold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] disabled:opacity-50 sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
-              >
-                {WEEKDAY_NAMES_FULL.map((name, idx) => (
-                  <option key={name} value={idx}>
-                    {name}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div>
