@@ -1,42 +1,68 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Moon, Plus, Sun } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, ArrowRight, Cloud, Moon, Plus, Sun } from 'lucide-react';
 import type { AppSettings, Weekday } from '../../types';
 import type { ThemeMode } from '../../hooks/useTheme';
+import type { AuthUser } from '../../lib/api';
 import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
 
 interface SetupWizardProps {
   settings: AppSettings;
   theme: ThemeMode;
+  user: AuthUser | null;
   onToggleTheme: () => void;
   onBackToLanding: () => void;
+  onOpenAuth: (mode?: 'login' | 'register') => void;
   onComplete: (partial: Partial<AppSettings>) => void;
 }
 
 const DAILY_PRESETS = [150, 200, 300, 400, 500];
+const CURRENCY_PRESETS = ['$', '£', '€', '¥', 'A$', 'C$'];
 
 export function SetupWizard({
   settings,
   theme,
+  user,
   onToggleTheme,
   onBackToLanding,
+  onOpenAuth,
   onComplete,
 }: SetupWizardProps) {
   const [dailyInput, setDailyInput] = useState(String(settings.dailyMinimum));
+  const [workdays, setWorkdays] = useState<number>(settings.workdaysPerWeek || 6);
   const [restDay, setRestDay] = useState<Weekday>(settings.defaultRestDay);
-  const [nameInput, setNameInput] = useState(settings.userName ?? '');
+  const [currencySymbol, setCurrencySymbol] = useState(settings.currencySymbol || '$');
+  const [nameInput, setNameInput] = useState(
+    user ? settings.userName || user.displayName || '' : ''
+  );
+
+  useEffect(() => {
+    setDailyInput(String(settings.dailyMinimum));
+  }, [settings.dailyMinimum]);
+
+  useEffect(() => {
+    if (user && !nameInput) {
+      setNameInput(settings.userName || user.displayName || '');
+    }
+  }, [user, settings.userName, nameInput]);
 
   const parsedDaily = Number.parseFloat(dailyInput);
   const validDaily = Number.isFinite(parsedDaily) && parsedDaily > 0 ? parsedDaily : 300;
-  const weeklyGoal = validDaily * settings.workdaysPerWeek;
-  const monthlyGoal = validDaily * 26;
-  const cur = settings.currencySymbol;
+  const weeklyGoal = validDaily * workdays;
+  const approxMonthlyWorkdays = workdays >= 7 ? 30 : Math.round((workdays / 7) * 30.4);
+  const monthlyGoal = validDaily * approxMonthlyWorkdays;
+  const cur = currencySymbol.trim() || '$';
+
+  // Only show optional name field if signed in AND we don't already have their name from signup
+  const needsNamePrompt = Boolean(user && !user.displayName?.trim() && !settings.userName?.trim());
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     onComplete({
       dailyMinimum: Math.round(validDaily * 100) / 100,
+      workdaysPerWeek: workdays,
       defaultRestDay: restDay,
-      userName: nameInput.trim(),
+      currencySymbol: cur,
+      userName: user ? (nameInput.trim() || user.displayName || '') : '',
     });
   }
 
@@ -49,7 +75,7 @@ export function SetupWizard({
       />
 
       {/* Minimal Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between px-5 pt-5 sm:px-6 sm:pt-6">
+      <header className="relative z-10 mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-5 pt-5 sm:px-6 sm:pt-6">
         <button
           type="button"
           onClick={onBackToLanding}
@@ -62,28 +88,43 @@ export function SetupWizard({
           <span className="font-extrabold text-[#161B2E] dark:text-[#F2F5FA]">more2day</span>
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300/80 bg-white text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
-        >
-          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </button>
+        <div className="flex items-center gap-2">
+          {!user && (
+            <button
+              type="button"
+              onClick={() => onOpenAuth('login')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-300/80 bg-white px-3.5 text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+            >
+              <Cloud className="h-3.5 w-3.5 text-[#54607A] dark:text-[#8CE3CB]" />
+              <span>Sign in</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-300/80 bg-white text-[#1E2438] shadow-xs transition hover:bg-slate-50 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
       </header>
 
       {/* Centered Dedicated Setup Card */}
-      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-5 py-8 sm:px-6">
+      <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-5 py-6 sm:px-6 sm:py-8">
         <div className="surface-card w-full rounded-[28px] border border-slate-200/80 bg-white p-6 shadow-xl sm:p-8 dark:border-[#262E43] dark:bg-[#171C2B]">
           <div className="text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F7F4] px-3 py-1 text-xs font-semibold text-[#11684E] dark:bg-[#193338] dark:text-[#8CE3CB]">
-              Step 1 of 1 · 15-second setup
+              {user
+                ? `Welcome${user.displayName ? `, ${user.displayName}` : ''} · 15-second setup`
+                : 'Step 1 of 1 · 15-second setup'}
             </span>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
               Set your daily plan to win every day
             </h1>
             <p className="mt-1.5 text-sm text-[#64708A] dark:text-[#8E9AB2]">
-              Pick your daily minimum and usual day off. You can adjust either anytime.
+              Pick your daily minimum and weekly schedule. You can adjust either anytime.
             </p>
           </div>
 
@@ -99,7 +140,7 @@ export function SetupWizard({
             </div>
             <div className="rounded-2xl bg-[#D7E3FA] p-3 dark:border dark:border-[#303E5E] dark:bg-[#20293E]">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#354B7A] dark:text-[#A3B9E6]">
-                Weekly (6d)
+                Weekly ({workdays}d)
               </p>
               <p className="mt-0.5 text-lg font-extrabold text-[#161B2E] tabular-nums sm:text-xl dark:text-[#F2F5FA]">
                 {formatCurrency(weeklyGoal, cur)}
@@ -107,7 +148,7 @@ export function SetupWizard({
             </div>
             <div className="rounded-2xl bg-[#DFEEC7] p-3 dark:border dark:border-[#364B33] dark:bg-[#243222]">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#36522C] dark:text-[#A8CFA0]">
-                Monthly (26d)
+                Monthly ({approxMonthlyWorkdays}d)
               </p>
               <p className="mt-0.5 text-lg font-extrabold text-[#11684E] tabular-nums sm:text-xl dark:text-[#8CE3CB]">
                 {formatCurrency(monthlyGoal, cur)}
@@ -155,58 +196,120 @@ export function SetupWizard({
                     value={dailyInput}
                     onChange={(e) => setDailyInput(e.target.value)}
                     aria-label="Custom daily minimum"
-                    className="h-10 w-full rounded-full border border-slate-200 bg-[#F5F7FA] pl-8 pr-4 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
+                    className="h-10 w-full rounded-full border border-slate-200 bg-[#F5F7FA] pl-8 pr-4 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] focus:bg-white sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
                   />
                 </div>
               </div>
             </div>
 
-            {/* 2. Usual Day Off */}
+            {/* 2. Weekly Schedule & Usual Day Off */}
+            <div className="space-y-3">
+              <div>
+                <span className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
+                  2. Workdays per week
+                </span>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setWorkdays(6)}
+                    className={`h-10 rounded-full px-4 text-xs font-semibold transition ${
+                      workdays === 6
+                        ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
+                        : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
+                    }`}
+                  >
+                    6 days / week (1 rest day)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWorkdays(7)}
+                    className={`h-10 rounded-full px-4 text-xs font-semibold transition ${
+                      workdays === 7
+                        ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
+                        : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
+                    }`}
+                  >
+                    7 days / week (every day)
+                  </button>
+                </div>
+              </div>
+
+              {workdays < 7 && (
+                <div>
+                  <span className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
+                    Usual day off (you can move it any week)
+                  </span>
+                  <div className="mt-2 grid grid-cols-7 gap-1.5">
+                    {WEEKDAY_NAMES_SHORT.map((dayName, idx) => {
+                      const active = restDay === idx;
+                      return (
+                        <button
+                          key={dayName}
+                          type="button"
+                          onClick={() => setRestDay(idx as Weekday)}
+                          className={`h-10 rounded-full text-xs font-semibold transition ${
+                            active
+                              ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
+                              : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
+                          }`}
+                        >
+                          {dayName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Currency */}
             <div>
               <span className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
-                2. Usual day off (you can move it any week)
+                3. Currency
               </span>
-              <div className="mt-2 grid grid-cols-7 gap-1.5">
-                {WEEKDAY_NAMES_SHORT.map((dayName, idx) => {
-                  const active = restDay === idx;
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {CURRENCY_PRESETS.map((sym) => {
+                  const active = currencySymbol === sym;
                   return (
                     <button
-                      key={dayName}
+                      key={sym}
                       type="button"
-                      onClick={() => setRestDay(idx as Weekday)}
-                      className={`h-10 rounded-full text-xs font-semibold transition ${
+                      onClick={() => setCurrencySymbol(sym)}
+                      className={`h-9 min-w-[44px] rounded-full px-3.5 text-xs font-bold transition ${
                         active
                           ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
                           : 'bg-[#F3F5F8] text-[#4C5870] hover:bg-[#E7EBF2] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
                       }`}
                     >
-                      {dayName}
+                      {sym}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* 3. First Name (optional) */}
-            <div>
-              <label
-                htmlFor="wizard-name"
-                className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]"
-              >
-                3. Your first name (optional)
-              </label>
-              <input
-                id="wizard-name"
-                type="text"
-                placeholder="e.g., Alex"
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                className="mt-2 h-11 w-full rounded-2xl border border-slate-200 bg-[#F5F7FA] px-4 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB]"
-              />
-            </div>
+            {/* Optional First Name — only asked if signed in without a name */}
+            {needsNamePrompt && (
+              <div>
+                <label
+                  htmlFor="wizard-name"
+                  className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]"
+                >
+                  4. Your first name (optional)
+                </label>
+                <input
+                  id="wizard-name"
+                  type="text"
+                  placeholder="e.g., Alex"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  className="mt-2 h-11 w-full rounded-2xl border border-slate-200 bg-[#F5F7FA] px-4 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] focus:bg-white sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
+                />
+              </div>
+            )}
 
             {/* Action */}
-            <div className="pt-2">
+            <div className="space-y-2.5 pt-2">
               <button
                 type="submit"
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1E2438] px-7 text-sm font-semibold text-white shadow-md transition hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
@@ -214,6 +317,19 @@ export function SetupWizard({
                 <span>Start Winning Today</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
+
+              {!user && (
+                <p className="text-center text-xs text-[#64708A] dark:text-[#8E9AB2]">
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth('login')}
+                    className="font-semibold text-[#1B7A7E] underline-offset-2 hover:underline dark:text-[#8CE3CB]"
+                  >
+                    Sign in to restore your data
+                  </button>
+                </p>
+              )}
             </div>
           </form>
         </div>

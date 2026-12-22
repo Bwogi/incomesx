@@ -17,12 +17,16 @@ export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'error';
 interface UseAuthSyncOptions {
   data: AppData;
   onHydrateCloudData: (cloudData: AppData) => void;
+  onAutoRestoreSession?: () => void;
+  onSignedOutClearLocal: () => void;
   onNotify: (message: string) => void;
 }
 
 export function useAuthSync({
   data,
   onHydrateCloudData,
+  onAutoRestoreSession,
+  onSignedOutClearLocal,
   onNotify,
 }: UseAuthSyncOptions) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -85,6 +89,12 @@ export function useAuthSync({
           if (res.data) {
             skipNextPushRef.current = true;
             const normalized = normalizeAppData(res.data);
+            if (!normalized.settings.userName && res.user.displayName) {
+              normalized.settings = {
+                ...normalized.settings,
+                userName: res.user.displayName,
+              };
+            }
             onHydrateCloudData(normalized);
             setLastSyncedAt(res.updatedAt);
             setSyncStatus('synced');
@@ -94,6 +104,7 @@ export function useAuthSync({
             // Account exists with no saved state yet: upload current local data
             void performPush(dataRef.current);
           }
+          onAutoRestoreSession?.();
         } else {
           setUser(null);
           setSyncStatus('local');
@@ -113,7 +124,7 @@ export function useAuthSync({
     return () => {
       cancelled = true;
     };
-  }, [onHydrateCloudData, performPush]);
+  }, [onHydrateCloudData, onAutoRestoreSession, performPush]);
 
   // Debounced auto-push whenever local data changes while signed in
   useEffect(() => {
@@ -188,15 +199,31 @@ export function useAuthSync({
   }, [lastSyncedAt, onHydrateCloudData, performPush]);
 
   const register = useCallback(
-    async (email: string, password: string, displayName?: string): Promise<AuthUser> => {
+    async (
+      email: string,
+      password: string,
+      displayName?: string,
+      preferredDailyMinimum?: number
+    ): Promise<AuthUser> => {
       const cleanName = displayName?.trim() ?? '';
-      const initialData: AppData =
-        cleanName && !dataRef.current.settings.userName
-          ? {
-              ...dataRef.current,
-              settings: { ...dataRef.current.settings, userName: cleanName },
-            }
-          : dataRef.current;
+      const hasLocalEntries = Object.values(dataRef.current.days).some(
+        (d) => d.entries.length > 0
+      );
+      const nextDaily =
+        !hasLocalEntries &&
+        typeof preferredDailyMinimum === 'number' &&
+        preferredDailyMinimum > 0
+          ? preferredDailyMinimum
+          : dataRef.current.settings.dailyMinimum;
+
+      const initialData: AppData = {
+        ...dataRef.current,
+        settings: {
+          ...dataRef.current.settings,
+          dailyMinimum: nextDaily,
+          userName: cleanName || dataRef.current.settings.userName || '',
+        },
+      };
 
       const res = await registerAccount({
         email,
@@ -211,13 +238,8 @@ export function useAuthSync({
 
       hydratedOnceRef.current = true;
       setUser(res.user);
-      if (res.data) {
-        skipNextPushRef.current = true;
-        onHydrateCloudData(normalizeAppData(res.data));
-      } else if (cleanName && !dataRef.current.settings.userName) {
-        skipNextPushRef.current = true;
-        onHydrateCloudData(initialData);
-      }
+      skipNextPushRef.current = true;
+      onHydrateCloudData(res.data ? normalizeAppData(res.data) : initialData);
       setLastSyncedAt(res.updatedAt ?? new Date().toISOString());
       setSyncStatus('synced');
       onNotify('Account created · Cloud sync enabled');
@@ -245,6 +267,12 @@ export function useAuthSync({
       if (res.data) {
         skipNextPushRef.current = true;
         const normalized = normalizeAppData(res.data);
+        if (!normalized.settings.userName && res.user.displayName) {
+          normalized.settings = {
+            ...normalized.settings,
+            userName: res.user.displayName,
+          };
+        }
         onHydrateCloudData(normalized);
         hasCloudData =
           Boolean(normalized.settings.onboardingCompleted) ||
@@ -261,17 +289,27 @@ export function useAuthSync({
 
   const logout = useCallback(async () => {
     if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    // Flush any pending unsaved changes to Postgres before signing out
+    if (userRef.current && hasPendingPushRef.current) {
+      try {
+        await pushCloudState(dataRef.current);
+      } catch {
+        // Proceed with sign-out even if offline
+      }
+    }
     hasPendingPushRef.current = false;
     try {
       await logoutAccount();
     } catch {
       // Clear local auth state even if offline
     }
+    hydratedOnceRef.current = false;
     setUser(null);
     setSyncStatus('local');
     setLastSyncedAt(null);
-    onNotify('Signed out · Local copy kept on this device');
-  }, [onNotify]);
+    onSignedOutClearLocal();
+    onNotify('Signed out · Your data is safely saved in the cloud');
+  }, [onNotify, onSignedOutClearLocal]);
 
   const syncNow = useCallback(async () => {
     if (!userRef.current) return;

@@ -22,7 +22,7 @@ interface LandingPageProps {
   user: AuthUser | null;
   onToggleTheme: () => void;
   onLaunchApp: (dailyMinimum?: number) => void;
-  onOpenAuth: (mode?: 'login' | 'register') => void;
+  onOpenAuth: (mode?: 'login' | 'register', preferredDailyMinimum?: number) => void;
 }
 
 const DAILY_OPTIONS = [150, 200, 300, 400, 500];
@@ -92,7 +92,7 @@ export function LandingPage({
             {!user && (
               <button
                 type="button"
-                onClick={() => onOpenAuth('login')}
+                onClick={() => onOpenAuth('login', selectedDaily)}
                 className="inline-flex h-9 shrink-0 items-center rounded-full border border-slate-200/90 bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#1E2438] transition hover:bg-slate-200/70 dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#2A334B]"
               >
                 Sign in

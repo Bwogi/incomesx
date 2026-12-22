@@ -272,6 +272,10 @@ export function useIncomeStore(todayKey: string) {
     setData(cloudData);
   }, []);
 
+  const clearLocalSession = useCallback(() => {
+    setData(createInitialAppData());
+  }, []);
+
   const resetAllData = useCallback(() => {
     setData((prev) =>
       createInitialAppData({
@@ -299,6 +303,7 @@ export function useIncomeStore(todayKey: string) {
     completeOnboarding,
     importData,
     hydrateFromCloud,
+    clearLocalSession,
     resetAllData,
   };
 }

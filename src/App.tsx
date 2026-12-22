@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   CalendarRange,
@@ -101,8 +101,37 @@ export function App() {
     completeOnboarding,
     importData,
     hydrateFromCloud,
+    clearLocalSession,
     resetAllData,
   } = useIncomeStore(todayKey);
+
+  const [activeTab, setActiveTab] = useState<TabKey>('today');
+  const [viewMode, setViewMode] = useState<'landing' | 'app'>(() => {
+    if (typeof window !== 'undefined') {
+      if (window.location.hash === '#app') return 'app';
+      if (window.location.hash === '#landing') return 'landing';
+    }
+    return hasAnyData || data.settings.onboardingCompleted ? 'app' : 'landing';
+  });
+
+  const handleAutoRestoreSession = useCallback(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#landing') {
+      return;
+    }
+    setViewMode('app');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '#app');
+    }
+  }, []);
+
+  const handleSignedOutClearLocal = useCallback(() => {
+    clearLocalSession();
+    setActiveTab('today');
+    setViewMode('landing');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '#landing');
+    }
+  }, [clearLocalSession]);
 
   const {
     user,
@@ -115,19 +144,13 @@ export function App() {
   } = useAuthSync({
     data,
     onHydrateCloudData: hydrateFromCloud,
+    onAutoRestoreSession: handleAutoRestoreSession,
+    onSignedOutClearLocal: handleSignedOutClearLocal,
     onNotify: (msg) => showToast(msg, false),
   });
 
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
-
-  const [activeTab, setActiveTab] = useState<TabKey>('today');
-  const [viewMode, setViewMode] = useState<'landing' | 'app'>(() => {
-    if (typeof window !== 'undefined') {
-      if (window.location.hash === '#app') return 'app';
-      if (window.location.hash === '#landing') return 'landing';
-    }
-    return hasAnyData || data.settings.onboardingCompleted ? 'app' : 'landing';
-  });
+  const [pendingAuthDaily, setPendingAuthDaily] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     function syncHash() {
@@ -262,8 +285,14 @@ export function App() {
     setLogModalDate(targetDate);
   }
 
+  function handleOpenAuth(mode: 'login' | 'register' = 'login', preferredDaily?: number) {
+    setPendingAuthDaily(preferredDaily);
+    setAuthModalMode(mode);
+  }
+
   async function handleLoginSubmit(email: string, password: string) {
     const { hasCloudData } = await login(email, password);
+    setPendingAuthDaily(undefined);
     if (viewMode === 'landing' || hasCloudData) {
       setViewMode('app');
       setActiveTab('today');
@@ -274,7 +303,8 @@ export function App() {
   }
 
   async function handleRegisterSubmit(email: string, password: string, displayName?: string) {
-    await register(email, password, displayName);
+    await register(email, password, displayName, pendingAuthDaily);
+    setPendingAuthDaily(undefined);
     if (viewMode === 'landing') {
       setViewMode('app');
       setActiveTab('today');
@@ -292,8 +322,11 @@ export function App() {
     <AuthModal
       isOpen={authModalMode !== null}
       initialMode={authModalMode ?? 'login'}
-      defaultName={data.settings.userName ?? ''}
-      onClose={() => setAuthModalMode(null)}
+      defaultName={user ? data.settings.userName || user.displayName || '' : ''}
+      onClose={() => {
+        setAuthModalMode(null);
+        setPendingAuthDaily(undefined);
+      }}
       onLogin={handleLoginSubmit}
       onRegister={handleRegisterSubmit}
     />
@@ -310,7 +343,7 @@ export function App() {
           user={user}
           onToggleTheme={toggleTheme}
           onLaunchApp={handleLaunchApp}
-          onOpenAuth={(mode = 'login') => setAuthModalMode(mode)}
+          onOpenAuth={handleOpenAuth}
         />
         {authModalElement}
         <Toast toast={toast} onUndo={undoLastAction} onDismiss={dismissToast} />
@@ -325,8 +358,10 @@ export function App() {
         <SetupWizard
           settings={data.settings}
           theme={theme}
+          user={user}
           onToggleTheme={toggleTheme}
           onBackToLanding={handleOpenLanding}
+          onOpenAuth={(mode = 'login') => handleOpenAuth(mode)}
           onComplete={completeOnboarding}
         />
         {authModalElement}
@@ -502,8 +537,19 @@ export function App() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <h1 className="text-2xl font-bold tracking-tight text-[#161B2E] sm:text-[32px] dark:text-[#F2F5FA]">
-                    {getTimeGreeting(data.settings.userName)}
+                    {getTimeGreeting(user ? data.settings.userName || user.displayName : undefined)}
                   </h1>
+                  {!user && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAuth('register')}
+                      title="Sign in or create an account to sync across devices"
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#54607A] transition hover:border-[#1B7A7E]/50 hover:text-[#161B2E] dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#98A4BC] dark:hover:border-[#8CE3CB]/50 dark:hover:text-[#F2F5FA]"
+                    >
+                      <Cloud className="h-3 w-3 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+                      Guest · Sync to cloud
+                    </button>
+                  )}
                   {workdayStreak > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#F9E6BE] px-3 py-1 text-xs font-bold text-[#8A5300] tabular-nums dark:border dark:border-[#5D4C2D] dark:bg-[#3A3122] dark:text-[#F7CE76]">
                       <Flame className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
