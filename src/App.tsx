@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
+  BookOpen,
   CalendarRange,
   Cloud,
   CloudOff,
@@ -49,6 +50,9 @@ const MonthlyReport = lazy(() =>
 const SettingsView = lazy(() =>
   import('./components/settings/SettingsView').then((m) => ({ default: m.SettingsView }))
 );
+const GuideView = lazy(() =>
+  import('./components/docs/GuideView').then((m) => ({ default: m.GuideView }))
+);
 
 function TabFallback() {
   return (
@@ -58,7 +62,7 @@ function TabFallback() {
   );
 }
 
-type TabKey = 'today' | 'weekly' | 'monthly' | 'settings';
+type TabKey = 'today' | 'weekly' | 'monthly' | 'settings' | 'guide';
 
 const PRIMARY_NAV: Array<{
   key: TabKey;
@@ -106,9 +110,17 @@ export function App() {
     resetAllData,
   } = useIncomeStore(todayKey);
 
-  const [activeTab, setActiveTab] = useState<TabKey>('today');
-  const [viewMode, setViewMode] = useState<'landing' | 'app'>(() => {
+  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+    if (typeof window !== 'undefined' && (window.location.hash === '#guide' || window.location.hash === '#docs')) {
+      return 'guide';
+    }
+    return 'today';
+  });
+  const [viewMode, setViewMode] = useState<'landing' | 'app' | 'guide'>(() => {
     if (typeof window !== 'undefined') {
+      if (window.location.hash === '#guide' || window.location.hash === '#docs') {
+        return hasAnyData || data.settings.onboardingCompleted ? 'app' : 'guide';
+      }
       if (window.location.hash === '#app') return 'app';
       if (window.location.hash === '#landing') return 'landing';
     }
@@ -116,7 +128,12 @@ export function App() {
   });
 
   const handleAutoRestoreSession = useCallback(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#landing') {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.hash === '#landing' ||
+        window.location.hash === '#guide' ||
+        window.location.hash === '#docs')
+    ) {
       return;
     }
     setViewMode('app');
@@ -164,11 +181,21 @@ export function App() {
   useEffect(() => {
     function syncHash() {
       if (window.location.hash === '#landing') setViewMode('landing');
-      else if (window.location.hash === '#app') setViewMode('app');
+      else if (window.location.hash === '#guide' || window.location.hash === '#docs') {
+        if (hasAnyData || data.settings.onboardingCompleted) {
+          setViewMode('app');
+          setActiveTab('guide');
+        } else {
+          setViewMode('guide');
+        }
+      } else if (window.location.hash === '#app') {
+        setViewMode('app');
+        setActiveTab((prev) => (prev === 'guide' ? 'today' : prev));
+      }
     }
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
-  }, []);
+  }, [hasAnyData, data.settings.onboardingCompleted]);
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
   const [logModalDate, setLogModalDate] = useState<string | null>(null);
   const [reportWeekStart, setReportWeekStart] = useState<string>(() =>
@@ -278,6 +305,17 @@ export function App() {
     }
   }
 
+  function handleOpenGuide() {
+    if (viewMode === 'app' && !showOnboarding) {
+      setActiveTab('guide');
+    } else {
+      setViewMode('guide');
+    }
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '#guide');
+    }
+  }
+
   function handleEditDayFromReport(dateKey: string) {
     setSelectedDate(dateKey);
     setActiveTab('today');
@@ -342,6 +380,34 @@ export function App() {
     />
   );
 
+  if (viewMode === 'guide') {
+    return (
+      <div className="min-h-screen bg-[#F3F5F8] text-[#161B2E] transition-colors duration-200 dark:bg-[#0D111C] dark:text-[#F2F5FA]">
+        <Suspense fallback={<TabFallback />}>
+          <GuideView
+            currency={cur}
+            dailyMinimum={dailyMinimum}
+            workdaysPerWeek={workdaysPerWeek}
+            standalone
+            onBackToApp={() => handleLaunchApp()}
+          />
+        </Suspense>
+        <footer className="pb-6 text-center text-xs text-[#7B879E] dark:text-[#6E7A94]">
+          <button
+            type="button"
+            onClick={handleOpenLanding}
+            className="font-semibold hover:text-[#161B2E] hover:underline dark:hover:text-[#F2F5FA]"
+          >
+            more2day
+          </button>{' '}
+          · Property of Odelabs LLC
+        </footer>
+        {authModalElement}
+        <Toast toast={toast} onUndo={undoLastAction} onDismiss={dismissToast} />
+      </div>
+    );
+  }
+
   if (viewMode === 'landing') {
     return (
       <>
@@ -354,6 +420,7 @@ export function App() {
           onToggleTheme={toggleTheme}
           onLaunchApp={handleLaunchApp}
           onOpenAuth={handleOpenAuth}
+          onOpenGuide={handleOpenGuide}
         />
         {authModalElement}
         <Toast toast={toast} onUndo={undoLastAction} onDismiss={dismissToast} />
@@ -434,6 +501,20 @@ export function App() {
                 ) : (
                   <Moon className="h-[18px] w-[18px]" />
                 )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('guide')}
+                title="User Guide & Math"
+                aria-label="User Guide"
+                className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+                  activeTab === 'guide'
+                    ? 'bg-[#8CE3CB] text-[#182032] shadow-md shadow-[#8CE3CB]/25'
+                    : 'text-[#8C98B5] hover:bg-white/8 hover:text-white'
+                }`}
+              >
+                <BookOpen className="h-5 w-5" />
               </button>
 
               <button
@@ -708,6 +789,7 @@ export function App() {
                   onImportData={importData}
                   onResetAllData={resetAllData}
                   onOpenAuth={(mode = 'login') => setAuthModalMode(mode)}
+                  onOpenGuide={handleOpenGuide}
                   onSyncNow={() => void syncNow()}
                   onLogout={() => void logout()}
                   onChangePassword={changePassword}
@@ -716,10 +798,34 @@ export function App() {
                 />
               </Suspense>
             )}
+
+            {activeTab === 'guide' && (
+              <Suspense fallback={<TabFallback />}>
+                <GuideView
+                  currency={cur}
+                  dailyMinimum={dailyMinimum}
+                  workdaysPerWeek={workdaysPerWeek}
+                  onBackToApp={() => {
+                    setActiveTab('today');
+                    if (typeof window !== 'undefined') {
+                      window.history.replaceState(null, '', '#app');
+                    }
+                  }}
+                />
+              </Suspense>
+            )}
           </main>
 
           <footer className="no-print mt-8 pb-2 text-center text-xs text-[#7B879E] dark:text-[#6E7A94]">
-            more2day · Property of Odelabs LLC
+            more2day ·{' '}
+            <button
+              type="button"
+              onClick={handleOpenGuide}
+              className="font-semibold text-[#54607A] underline-offset-2 hover:text-[#161B2E] hover:underline dark:text-[#98A4BC] dark:hover:text-[#F2F5FA]"
+            >
+              User Guide
+            </button>{' '}
+            · Property of Odelabs LLC
           </footer>
         </div>
       </div>

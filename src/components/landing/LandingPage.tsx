@@ -23,6 +23,7 @@ interface LandingPageProps {
   onToggleTheme: () => void;
   onLaunchApp: (dailyMinimum?: number) => void;
   onOpenAuth: (mode?: 'login' | 'register', preferredDailyMinimum?: number) => void;
+  onOpenGuide: () => void;
 }
 
 const DAILY_OPTIONS = [150, 200, 300, 400, 500];
@@ -46,6 +47,7 @@ export function LandingPage({
   onToggleTheme,
   onLaunchApp,
   onOpenAuth,
+  onOpenGuide,
 }: LandingPageProps) {
   const [selectedDaily, setSelectedDaily] = useState<number>(initialDailyMinimum || 300);
 
@@ -356,7 +358,15 @@ export function LandingPage({
 
       {/* Subtle 1-line Footer */}
       <footer className="relative z-10 mx-auto w-full max-w-4xl px-5 pb-5 text-center text-xs text-[#7B879E] sm:px-8 dark:text-[#6E7A94]">
-        Free &amp; private · Works offline (PWA) · Property of Odelabs LLC
+        Free &amp; private · Works offline (PWA) ·{' '}
+        <button
+          type="button"
+          onClick={onOpenGuide}
+          className="font-semibold text-[#54607A] underline-offset-2 hover:text-[#161B2E] hover:underline dark:text-[#98A4BC] dark:hover:text-[#F2F5FA]"
+        >
+          User Guide
+        </button>{' '}
+        · Property of Odelabs LLC
       </footer>
     </div>
   );

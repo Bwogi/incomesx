@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  ArrowRight,
+  BookOpen,
   Check,
   Cloud,
   CloudOff,
@@ -37,6 +39,7 @@ interface SettingsViewProps {
   onImportData: (imported: AppData) => void;
   onResetAllData: () => void;
   onOpenAuth: (mode?: 'login' | 'register') => void;
+  onOpenGuide: () => void;
   onSyncNow: () => void;
   onLogout: () => void;
   onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -57,6 +60,7 @@ export function SettingsView({
   onImportData,
   onResetAllData,
   onOpenAuth,
+  onOpenGuide,
   onSyncNow,
   onLogout,
   onChangePassword,
@@ -763,6 +767,33 @@ export function SettingsView({
             {importStatus}
           </p>
         )}
+      </section>
+
+      {/* User Guide & How Calculations Work */}
+      <section className="surface-card flex flex-col gap-3 rounded-[24px] border border-slate-200/70 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 dark:border-[#262E43] dark:bg-[#171C2B]">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#CCEFEF] text-[#155E63] dark:bg-[#193338] dark:text-[#8CE3CB]">
+            <BookOpen className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+              User Guide &amp; How Numbers Work
+            </h2>
+            <p className="mt-0.5 text-xs text-[#64708A] dark:text-[#8E9AB2]">
+              See exact formulas for Week, Unmade, Net balance, Weekly pace, multi-day-off
+              schedules, and cloud sync.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenGuide}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 self-start rounded-full border border-slate-200/80 bg-[#F5F7FA] px-4 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] sm:self-auto dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+        >
+          <span>Open Guide</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </button>
       </section>
 
       {/* Install as PWA */}
