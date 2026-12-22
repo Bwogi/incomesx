@@ -93,13 +93,22 @@ export function getDailyMinimumForDate(dateKey: string, data: AppData): number {
     return currentMin;
   }
 
-  const hasAnyLogged = Object.values(data.days).some((d) => d.entries.length > 0);
-  if (!hasAnyLogged) {
+  // Only preserve historical dailyMinimum overrides for dates that actually have
+  // logged entries on or before the change boundary; unlogged past days use currentMin.
+  const earliestLoggedDate = Object.keys(data.days)
+    .filter((k) => (data.days[k]?.entries?.length ?? 0) > 0)
+    .sort()[0];
+  if (!earliestLoggedDate) {
     return currentMin;
   }
 
   // If the latest history entry doesn't match settings.dailyMinimum, history is stale — use currentMin
   if (roundMoney(history[history.length - 1].dailyMinimum) !== currentMin) {
+    return currentMin;
+  }
+
+  // Days strictly before the user's earliest logged date should use currentMin (not an old rate)
+  if (dateKey < earliestLoggedDate) {
     return currentMin;
   }
 

@@ -154,6 +154,7 @@ export function TodayTracker({
           selectedDate={selectedDate}
           selectedDay={selectedDay}
           weekSummary={weekSummary}
+          onOpenLogModal={onOpenLogModal}
           onUpdateEntry={onUpdateEntry}
           onDeleteEntry={onDeleteEntry}
         />

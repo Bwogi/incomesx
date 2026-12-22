@@ -26,6 +26,10 @@ export function AuthModal({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const emailRef = useRef<HTMLInputElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const submittingRef = useRef(submitting);
+  submittingRef.current = submitting;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -41,14 +45,14 @@ export function AuthModal({
     }, 40);
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !submitting) onClose();
+      if (e.key === 'Escape' && !submittingRef.current) onCloseRef.current();
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, initialMode, defaultName, onClose]);
+  }, [isOpen, initialMode, defaultName]);
 
   if (!isOpen) return null;
 

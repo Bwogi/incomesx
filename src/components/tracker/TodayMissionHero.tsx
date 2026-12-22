@@ -163,7 +163,11 @@ export function TodayMissionHero({
           className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#1E2438] px-6 text-sm font-semibold text-white shadow-md transition hover:bg-[#2B334E] active:scale-[0.99] sm:w-auto dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
         >
           <Plus className="h-4 w-4" />
-          <span>Log Income</span>
+          <span>
+            {selectedDay.isToday
+              ? 'Log Income'
+              : `Log ${formatLongDate(selectedDate).split(',')[0].slice(0, 3)} Income`}
+          </span>
         </button>
       </div>
 

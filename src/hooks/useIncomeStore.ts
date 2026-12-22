@@ -134,17 +134,17 @@ export function useIncomeStore(todayKey: string) {
           } else {
             nextDays[dateKey] = { date: dateKey, entries: filtered };
           }
-          const hasRemainingEntries = Object.keys(nextDays).length > 0;
+          const hasPastRemainingEntries = Object.keys(nextDays).some((k) => k < todayKey);
           return {
             ...prev,
             days: nextDays,
-            targetHistory: hasRemainingEntries ? prev.targetHistory : [],
+            targetHistory: hasPastRemainingEntries ? prev.targetHistory : [],
           };
         },
         'Entry removed'
       );
     },
-    [mutateWithUndo]
+    [mutateWithUndo, todayKey]
   );
 
   const toggleWeekRestDay = useCallback(

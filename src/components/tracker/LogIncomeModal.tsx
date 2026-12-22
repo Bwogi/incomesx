@@ -34,6 +34,8 @@ export function LogIncomeModal({
   const [selectedSource, setSelectedSource] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const amountRef = useRef<HTMLInputElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const { currencySymbol: cur, dailyMinimum } = settings;
   const amountStillNeeded =
@@ -42,6 +44,7 @@ export function LogIncomeModal({
       : Math.max(0, Math.round((daySummary.target - daySummary.earned) * 100) / 100);
   const halfShiftPreset = Math.round((dailyMinimum * 0.5) / 5) * 5;
 
+  // Reset form ONLY when the modal opens or target date changes (never on parent re-renders)
   useEffect(() => {
     if (!isOpen) return;
     setAmountInput('');
@@ -54,14 +57,14 @@ export function LogIncomeModal({
     }, 40);
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, dateKey, onClose]);
+  }, [isOpen, dateKey]);
 
   if (!isOpen) return null;
 

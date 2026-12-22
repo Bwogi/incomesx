@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banknote, Check, Pencil, Trash2, X } from 'lucide-react';
+import { Banknote, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { DaySummary, IncomeEntry, WeekSummary } from '../../types';
 import { formatCurrency, formatLongDate } from '../../lib/dates';
 import { ProgressRing } from '../ui/ProgressRing';
@@ -9,6 +9,7 @@ interface EntriesListCardProps {
   selectedDate: string;
   selectedDay: DaySummary;
   weekSummary: WeekSummary;
+  onOpenLogModal: () => void;
   onUpdateEntry: (dateKey: string, entryId: string, amount: number, note: string) => void;
   onDeleteEntry: (dateKey: string, entryId: string) => void;
 }
@@ -18,6 +19,7 @@ export function EntriesListCard({
   selectedDate,
   selectedDay,
   weekSummary,
+  onOpenLogModal,
   onUpdateEntry,
   onDeleteEntry,
 }: EntriesListCardProps) {
@@ -66,9 +68,21 @@ export function EntriesListCard({
 
         <div className="mt-4">
           {selectedDay.entries.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-[#7B879E] dark:border-[#2A3248] dark:text-[#7E8BA3]">
-              Nothing logged yet for this day. Add your first shift above to start filling today’s
-              bar.
+            <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-7 text-center text-xs text-[#7B879E] dark:border-[#2A3248] dark:text-[#7E8BA3]">
+              <p>
+                Nothing logged yet for{' '}
+                {selectedDay.isToday ? 'today' : formatLongDate(selectedDate).split(',')[0]}.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenLogModal}
+                className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {selectedDay.isToday
+                  ? 'Log Today’s Income'
+                  : `Log ${formatLongDate(selectedDate).split(',')[0]}’s Income`}
+              </button>
             </div>
           ) : (
             <ul className="space-y-2.5">

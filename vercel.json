@@ -8,7 +8,7 @@
           "value": "incomesx.vercel.app"
         }
       ],
-      "destination": "https://more2day.vercel.app/$1",
+      "destination": "https://more2day.com/$1",
       "permanent": true
     }
   ],
