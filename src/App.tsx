@@ -141,6 +141,9 @@ export function App() {
     login,
     logout,
     syncNow,
+    changePassword,
+    signOutAllDevices,
+    deleteMyAccount,
   } = useAuthSync({
     data,
     onHydrateCloudData: hydrateFromCloud,
@@ -683,6 +686,9 @@ export function App() {
                   onOpenAuth={(mode = 'login') => setAuthModalMode(mode)}
                   onSyncNow={() => void syncNow()}
                   onLogout={() => void logout()}
+                  onChangePassword={changePassword}
+                  onSignOutAllDevices={signOutAllDevices}
+                  onDeleteAccount={deleteMyAccount}
                 />
               </Suspense>
             )}

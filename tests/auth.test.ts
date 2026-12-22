@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   hashPassword,
   isValidEmail,
   normalizeEmail,
   parseCookies,
+  runDummyPasswordCheck,
   signSessionToken,
   verifyPassword,
   verifySessionToken,
 } from '../api/_lib/auth';
+import { assertSameOrigin } from '../api/_lib/http';
 
-describe('API auth crypto & validation helpers', () => {
+describe('API auth crypto, CSRF & validation helpers', () => {
   const originalSecret = process.env.AUTH_SECRET;
 
   beforeEach(() => {
@@ -31,23 +34,24 @@ describe('API auth crypto & validation helpers', () => {
     expect(isValidEmail('')).toBe(false);
   });
 
-  it('hashes and verifies passwords with unique random salts', () => {
+  it('hashes and verifies passwords with unique random salts and supports constant-time dummy check', () => {
     const hash1 = hashPassword('MySecurePass123!');
     const hash2 = hashPassword('MySecurePass123!');
     expect(hash1).not.toBe(hash2);
     expect(verifyPassword('MySecurePass123!', hash1)).toBe(true);
     expect(verifyPassword('WrongPassword!', hash1)).toBe(false);
     expect(verifyPassword('MySecurePass123!', 'malformed')).toBe(false);
+    expect(() => runDummyPasswordCheck('AnyPassword123!')).not.toThrow();
   });
 
-  it('signs and verifies HMAC session tokens and rejects tampering', () => {
-    const token = signSessionToken('user-uuid-123', 'demo@more2day.app');
+  it('signs and verifies HMAC session tokens with token_version and rejects tampering', () => {
+    const token = signSessionToken('user-uuid-123', 'demo@more2day.app', 3);
     const payload = verifySessionToken(token);
     expect(payload).not.toBeNull();
     expect(payload?.uid).toBe('user-uuid-123');
     expect(payload?.email).toBe('demo@more2day.app');
+    expect(payload?.ver).toBe(3);
 
-    // Tampered token must fail
     const [encoded, sig] = token.split('.');
     const tamperedSig = sig.slice(0, -1) + (sig.endsWith('a') ? 'b' : 'a');
     expect(verifySessionToken(`${encoded}.${tamperedSig}`)).toBeNull();
@@ -59,5 +63,33 @@ describe('API auth crypto & validation helpers', () => {
     expect(cookies.foo).toBe('bar');
     expect(cookies.m2d_session).toBe('abc.123=');
     expect(cookies.empty).toBe('');
+  });
+
+  it('blocks cross-origin state-changing requests while allowing same-origin requests', () => {
+    let statusCode = 0;
+    const mockRes = {
+      setHeader: () => {},
+      status: (code: number) => {
+        statusCode = code;
+        return { json: () => {} };
+      },
+    } as unknown as VercelResponse;
+
+    const sameOriginReq = {
+      headers: {
+        host: 'more2day.vercel.app',
+        origin: 'https://more2day.vercel.app',
+      },
+    } as unknown as VercelRequest;
+    expect(assertSameOrigin(sameOriginReq, mockRes)).toBe(true);
+
+    const crossOriginReq = {
+      headers: {
+        host: 'more2day.vercel.app',
+        origin: 'https://evil-attacker.example',
+      },
+    } as unknown as VercelRequest;
+    expect(assertSameOrigin(crossOriginReq, mockRes)).toBe(false);
+    expect(statusCode).toBe(403);
   });
 });

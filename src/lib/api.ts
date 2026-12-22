@@ -107,3 +107,26 @@ export function pushCloudState(data: AppData): Promise<SyncPushResponse> {
     body: JSON.stringify({ data }),
   });
 }
+
+export function changeAccountPassword(payload: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>('/api/auth/password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function revokeAllSessions(): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>('/api/auth/revoke-all', {
+    method: 'POST',
+  });
+}
+
+export function deleteAccount(payload: { password: string }): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>('/api/auth/account', {
+    method: 'DELETE',
+    body: JSON.stringify(payload),
+  });
+}

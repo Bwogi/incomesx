@@ -2,12 +2,20 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   isValidEmail,
   normalizeEmail,
+  runDummyPasswordCheck,
   setSessionCookie,
   signSessionToken,
   verifyPassword,
 } from '../_lib/auth.js';
 import { ensureSchema, getPool } from '../_lib/db.js';
-import { hasLoggedEntries, isPlainAppData, parseJsonBody, sendJson } from '../_lib/http.js';
+import {
+  assertSameOrigin,
+  hasLoggedEntries,
+  isPlainAppData,
+  parseJsonBody,
+  sendJson,
+} from '../_lib/http.js';
+import { clearRateLimit, consumeRateLimit, getClientIpHash } from '../_lib/rateLimit.js';
 
 interface LoginBody {
   email?: string;
@@ -20,6 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     sendJson(res, 405, { error: 'Method not allowed' });
     return;
   }
+  if (!assertSameOrigin(req, res)) return;
 
   const body = parseJsonBody<LoginBody>(req);
   if (!body) {
@@ -37,6 +46,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   try {
     await ensureSchema();
+
+    const ipHash = getClientIpHash(req);
+    const [ipLimit, emailLimit] = await Promise.all([
+      consumeRateLimit(`login:ip:${ipHash}`, 20, 900),
+      consumeRateLimit(`login:email:${email}`, 10, 900),
+    ]);
+
+    if (!ipLimit.allowed || !emailLimit.allowed) {
+      const retryAfter = Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds);
+      res.setHeader('Retry-After', String(retryAfter));
+      sendJson(res, 429, {
+        error: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+      });
+      return;
+    }
+
     const pool = getPool();
 
     const userRes = await pool.query<{
@@ -44,16 +69,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       email: string;
       password_hash: string;
       display_name: string;
+      token_version: number;
     }>(
-      'SELECT id, email, password_hash, display_name FROM users WHERE email = $1',
+      'SELECT id, email, password_hash, display_name, token_version FROM users WHERE email = $1',
       [email]
     );
 
     const user = userRes.rows[0];
-    if (!user || !verifyPassword(password, user.password_hash)) {
+    if (!user) {
+      // Constant-time scrypt execution prevents email-enumeration timing side-channels
+      runDummyPasswordCheck(password);
       sendJson(res, 401, { error: 'Invalid email or password.' });
       return;
     }
+
+    if (!verifyPassword(password, user.password_hash)) {
+      sendJson(res, 401, { error: 'Invalid email or password.' });
+      return;
+    }
+
+    // Clear per-email failed attempt counter on valid login
+    await clearRateLimit(`login:email:${email}`);
 
     const stateRes = await pool.query<{ data: Record<string, unknown>; updated_at: string }>(
       'SELECT data, updated_at::text FROM user_app_state WHERE user_id = $1',
@@ -63,7 +99,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     let cloudData = stateRes.rows[0]?.data ?? null;
     let updatedAt = stateRes.rows[0]?.updated_at ?? null;
 
-    // If cloud account has no logged entries yet, preserve any entries logged locally as guest
     if (
       (!cloudData || !hasLoggedEntries(cloudData)) &&
       isPlainAppData(body.localData) &&
@@ -84,7 +119,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       }
     }
 
-    const token = signSessionToken(user.id, user.email);
+    const token = signSessionToken(user.id, user.email, user.token_version);
     setSessionCookie(res, token);
 
     sendJson(res, 200, {

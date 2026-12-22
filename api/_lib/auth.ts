@@ -1,13 +1,28 @@
 import crypto from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { ensureSchema, getPool } from './db.js';
 
 export const SESSION_COOKIE_NAME = 'm2d_session';
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
+// Constant-time dummy scrypt hash used when an email is not found during login
+const DUMMY_PASSWORD_HASH =
+  'scrypt$00112233445566778899aabbccddeeff$' +
+  '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff' +
+  '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
+
 export interface SessionPayload {
   uid: string;
   email: string;
+  ver: number;
   exp: number;
+}
+
+export interface ActiveUser {
+  id: string;
+  email: string;
+  displayName: string;
+  tokenVersion: number;
 }
 
 function getAuthSecret(): string {
@@ -49,10 +64,15 @@ export function verifyPassword(password: string, stored: string): boolean {
   return crypto.timingSafeEqual(derived, expected);
 }
 
-export function signSessionToken(uid: string, email: string): string {
+export function runDummyPasswordCheck(password: string): void {
+  verifyPassword(password, DUMMY_PASSWORD_HASH);
+}
+
+export function signSessionToken(uid: string, email: string, tokenVersion = 1): string {
   const payload: SessionPayload = {
     uid,
     email,
+    ver: tokenVersion,
     exp: Date.now() + SESSION_TTL_SECONDS * 1000,
   };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
@@ -83,7 +103,9 @@ export function verifySessionToken(token: string): SessionPayload | null {
       return null;
     }
 
-    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as Partial<SessionPayload>;
+    const parsed = JSON.parse(
+      Buffer.from(encoded, 'base64url').toString('utf8')
+    ) as Partial<SessionPayload>;
     if (
       typeof parsed.uid !== 'string' ||
       typeof parsed.email !== 'string' ||
@@ -93,7 +115,8 @@ export function verifySessionToken(token: string): SessionPayload | null {
       return null;
     }
 
-    return { uid: parsed.uid, email: parsed.email, exp: parsed.exp };
+    const ver = typeof parsed.ver === 'number' && Number.isInteger(parsed.ver) ? parsed.ver : 1;
+    return { uid: parsed.uid, email: parsed.email, ver, exp: parsed.exp };
   } catch {
     return null;
   }
@@ -123,6 +146,42 @@ export function getSessionFromRequest(req: VercelRequest): SessionPayload | null
   const token = cookies[SESSION_COOKIE_NAME];
   if (!token) return null;
   return verifySessionToken(token);
+}
+
+/**
+ * Verifies BOTH the HMAC session cookie AND the user's current token_version in Postgres
+ * so password changes and "Sign out all devices" revoke stolen/old tokens immediately.
+ */
+export async function verifyActiveUserSession(
+  req: VercelRequest,
+  res: VercelResponse
+): Promise<ActiveUser | null> {
+  const session = getSessionFromRequest(req);
+  if (!session) return null;
+
+  await ensureSchema();
+  const userRes = await getPool().query<{
+    id: string;
+    email: string;
+    display_name: string;
+    token_version: number;
+  }>(
+    'SELECT id, email, display_name, token_version FROM users WHERE id = $1',
+    [session.uid]
+  );
+
+  const user = userRes.rows[0];
+  if (!user || user.token_version !== session.ver) {
+    clearSessionCookie(res);
+    return null;
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.display_name,
+    tokenVersion: user.token_version,
+  };
 }
 
 function isSecureCookie(): boolean {

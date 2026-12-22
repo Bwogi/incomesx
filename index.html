@@ -17,24 +17,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>more2day — Daily Target & Shortfall Tracker</title>
-    <!-- Pre-paint theme detection prevents white flash on iOS dark-mode launch -->
-    <script>
-      (function () {
-        try {
-          var saved =
-            localStorage.getItem('more2day:theme') ||
-            localStorage.getItem('income-stabilizer:theme');
-          var isDark =
-            saved === 'dark' ||
-            (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (isDark) {
-            document.documentElement.classList.add('dark');
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', '#0D111C');
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <!-- Pre-paint theme detection prevents white flash on iOS dark-mode launch (external for strict CSP) -->
+    <script src="/theme-init.js"></script>
     <style>
       #boot-splash {
         min-height: 100vh;

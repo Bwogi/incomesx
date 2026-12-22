@@ -20,7 +20,6 @@ function buildConnectionConfig(): pg.PoolConfig {
     const parsed = new URL(rawUrl);
     const host = parsed.hostname.toLowerCase();
     isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
-    // Let our explicit ssl option control TLS cleanly (Railway public TCP proxy uses a self-signed cert)
     parsed.searchParams.delete('sslmode');
     connectionString = parsed.toString();
   } catch {
@@ -56,14 +55,27 @@ export async function ensureSchema(): Promise<void> {
           email TEXT UNIQUE NOT NULL,
           password_hash TEXT NOT NULL,
           display_name TEXT NOT NULL DEFAULT '',
+          token_version INT NOT NULL DEFAULT 1,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+      `);
+      await pool.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS token_version INT NOT NULL DEFAULT 1;
       `);
       await pool.query(`
         CREATE TABLE IF NOT EXISTS user_app_state (
           user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
           data JSONB NOT NULL,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS auth_rate_limits (
+          key TEXT PRIMARY KEY,
+          attempts INT NOT NULL DEFAULT 1,
+          window_start TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          blocked_until TIMESTAMPTZ
         );
       `);
     })().catch((err) => {

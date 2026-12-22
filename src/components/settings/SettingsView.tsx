@@ -5,13 +5,16 @@ import {
   CloudOff,
   Database,
   Download,
+  KeyRound,
   LogOut,
   Moon,
   RefreshCw,
   RotateCcw,
   Save,
+  ShieldCheck,
   Smartphone,
   Sun,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import type { AppData, AppSettings, Weekday } from '../../types';
@@ -36,6 +39,9 @@ interface SettingsViewProps {
   onOpenAuth: (mode?: 'login' | 'register') => void;
   onSyncNow: () => void;
   onLogout: () => void;
+  onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  onSignOutAllDevices: () => Promise<void>;
+  onDeleteAccount: (password: string) => Promise<void>;
 }
 
 const CURRENCY_PRESETS = ['$', '£', '€', '¥', 'A$', 'C$'];
@@ -53,6 +59,9 @@ export function SettingsView({
   onOpenAuth,
   onSyncNow,
   onLogout,
+  onChangePassword,
+  onSignOutAllDevices,
+  onDeleteAccount,
 }: SettingsViewProps) {
   const [dailyMin, setDailyMin] = useState(String(data.settings.dailyMinimum));
   const [defaultRestDays, setDefaultRestDays] = useState<Weekday[]>(() =>
@@ -64,6 +73,12 @@ export function SettingsView({
   const [savedNotice, setSavedNotice] = useState(false);
   const [importStatus, setImportStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [securityPanel, setSecurityPanel] = useState<'none' | 'password' | 'delete'>('none');
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [deletePw, setDeletePw] = useState('');
+  const [securityBusy, setSecurityBusy] = useState(false);
+  const [securityError, setSecurityError] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const restDaysKey = getDefaultRestDays(data.settings).join(',');
@@ -135,6 +150,45 @@ export function SettingsView({
     };
     reader.readAsText(file);
     e.target.value = '';
+  }
+
+  async function handlePasswordSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSecurityError('');
+    if (newPw.length < 8) {
+      setSecurityError('New password must be at least 8 characters.');
+      return;
+    }
+    setSecurityBusy(true);
+    try {
+      await onChangePassword(currentPw, newPw);
+      setCurrentPw('');
+      setNewPw('');
+      setSecurityPanel('none');
+    } catch (err) {
+      setSecurityError(err instanceof Error ? err.message : 'Could not update password.');
+    } finally {
+      setSecurityBusy(false);
+    }
+  }
+
+  async function handleDeleteAccountSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSecurityError('');
+    if (!deletePw) {
+      setSecurityError('Enter your password to confirm deletion.');
+      return;
+    }
+    setSecurityBusy(true);
+    try {
+      await onDeleteAccount(deletePw);
+      setDeletePw('');
+      setSecurityPanel('none');
+    } catch (err) {
+      setSecurityError(err instanceof Error ? err.message : 'Could not delete account.');
+    } finally {
+      setSecurityBusy(false);
+    }
   }
 
   const totalLoggedDays = Object.values(data.days).filter((d) => d.entries.length > 0).length;
@@ -256,6 +310,121 @@ export function SettingsView({
             )}
           </div>
         </div>
+
+        {/* Account Security Controls (when signed in) */}
+        {user && (
+          <div className="mt-4 border-t border-slate-100 pt-4 dark:border-[#242B40]">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSecurityError('');
+                  setSecurityPanel((prev) => (prev === 'password' ? 'none' : 'password'));
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+              >
+                <KeyRound className="h-3.5 w-3.5 opacity-75" />
+                Change Password
+              </button>
+
+              <button
+                type="button"
+                disabled={securityBusy}
+                onClick={() => {
+                  setSecurityError('');
+                  setSecurityBusy(true);
+                  void onSignOutAllDevices()
+                    .catch((err) =>
+                      setSecurityError(
+                        err instanceof Error ? err.message : 'Could not sign out all devices.'
+                      )
+                    )
+                    .finally(() => setSecurityBusy(false));
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] disabled:opacity-50 dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 opacity-75" />
+                Sign Out All Devices
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSecurityError('');
+                  setSecurityPanel((prev) => (prev === 'delete' ? 'none' : 'delete'));
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50/60 px-3.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100/70 dark:border-rose-500/30 dark:bg-rose-500/12 dark:text-rose-300 dark:hover:bg-rose-500/20"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Account
+              </button>
+            </div>
+
+            {securityPanel === 'password' && (
+              <form
+                onSubmit={handlePasswordSubmit}
+                className="mt-3 grid gap-2.5 rounded-2xl bg-[#F5F7FA] p-3.5 sm:grid-cols-3 dark:border dark:border-[#262E43] dark:bg-[#131826]"
+              >
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder="Current password"
+                  value={currentPw}
+                  onChange={(e) => setCurrentPw(e.target.value)}
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-base text-[#161B2E] outline-none focus:border-[#1E2438] sm:text-xs dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  placeholder="New password (8+ chars)"
+                  value={newPw}
+                  onChange={(e) => setNewPw(e.target.value)}
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-base text-[#161B2E] outline-none focus:border-[#1E2438] sm:text-xs dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
+                />
+                <button
+                  type="submit"
+                  disabled={securityBusy}
+                  className="h-10 rounded-xl bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] disabled:opacity-50 dark:bg-[#8CE3CB] dark:text-[#141926]"
+                >
+                  {securityBusy ? 'Updating…' : 'Update Password'}
+                </button>
+              </form>
+            )}
+
+            {securityPanel === 'delete' && (
+              <form
+                onSubmit={handleDeleteAccountSubmit}
+                className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5 sm:flex-row sm:items-center dark:border-rose-500/30 dark:bg-rose-500/10"
+              >
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder="Confirm password to permanently delete account"
+                  value={deletePw}
+                  onChange={(e) => setDeletePw(e.target.value)}
+                  className="h-10 flex-1 rounded-xl border border-rose-200 bg-white px-3 text-base text-[#161B2E] outline-none focus:border-rose-500 sm:text-xs dark:border-rose-500/30 dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-rose-400 dark:focus:bg-[#242C42]"
+                />
+                <button
+                  type="submit"
+                  disabled={securityBusy}
+                  className="h-10 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                >
+                  {securityBusy ? 'Deleting…' : 'Permanently Delete'}
+                </button>
+              </form>
+            )}
+
+            {securityError && (
+              <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-300">
+                {securityError}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Appearance Theme Switcher */}

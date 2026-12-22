@@ -2,12 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppData } from '../types';
 import {
   ApiError,
+  changeAccountPassword,
+  deleteAccount,
   fetchCloudState,
   fetchSession,
   loginAccount,
   logoutAccount,
   pushCloudState,
   registerAccount,
+  revokeAllSessions,
   type AuthUser,
 } from '../lib/api';
 import { normalizeAppData } from '../lib/storage';
@@ -318,6 +321,48 @@ export function useAuthSync({
     onNotify('Synced with cloud');
   }, [performPush, onNotify]);
 
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      await changeAccountPassword({ currentPassword, newPassword });
+      onNotify('Password updated · Other devices signed out');
+    },
+    [onNotify]
+  );
+
+  const signOutAllDevices = useCallback(async () => {
+    if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    if (userRef.current && hasPendingPushRef.current) {
+      try {
+        await pushCloudState(dataRef.current);
+      } catch {
+        // Proceed with global sign-out even if push fails
+      }
+    }
+    hasPendingPushRef.current = false;
+    await revokeAllSessions();
+    hydratedOnceRef.current = false;
+    setUser(null);
+    setSyncStatus('local');
+    setLastSyncedAt(null);
+    onSignedOutClearLocal();
+    onNotify('Signed out on all devices');
+  }, [onNotify, onSignedOutClearLocal]);
+
+  const deleteMyAccount = useCallback(
+    async (password: string) => {
+      if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+      hasPendingPushRef.current = false;
+      await deleteAccount({ password });
+      hydratedOnceRef.current = false;
+      setUser(null);
+      setSyncStatus('local');
+      setLastSyncedAt(null);
+      onSignedOutClearLocal();
+      onNotify('Account permanently deleted');
+    },
+    [onNotify, onSignedOutClearLocal]
+  );
+
   return {
     user,
     authChecked,
@@ -327,5 +372,8 @@ export function useAuthSync({
     login,
     logout,
     syncNow,
+    changePassword,
+    signOutAllDevices,
+    deleteMyAccount,
   };
 }

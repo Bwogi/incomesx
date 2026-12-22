@@ -1,6 +1,7 @@
-const CACHE_NAME = 'more2day-v4';
+const CACHE_NAME = 'more2day-v5';
 const STATIC_ASSETS = [
   '/manifest.webmanifest',
+  '/theme-init.js',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',
