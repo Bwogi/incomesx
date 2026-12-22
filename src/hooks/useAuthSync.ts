@@ -43,6 +43,19 @@ export function useAuthSync({
   const userRef = useRef<AuthUser | null>(user);
   userRef.current = user;
 
+  const lastSyncedAtRef = useRef<string | null>(lastSyncedAt);
+  lastSyncedAtRef.current = lastSyncedAt;
+
+  // Keep callback refs stable so effects never re-fire on parent re-renders
+  const onHydrateRef = useRef(onHydrateCloudData);
+  onHydrateRef.current = onHydrateCloudData;
+  const onAutoRestoreRef = useRef(onAutoRestoreSession);
+  onAutoRestoreRef.current = onAutoRestoreSession;
+  const onSignedOutClearRef = useRef(onSignedOutClearLocal);
+  onSignedOutClearRef.current = onSignedOutClearLocal;
+  const onNotifyRef = useRef(onNotify);
+  onNotifyRef.current = onNotify;
+
   // Prevents pushing immediately after hydrating from cloud
   const skipNextPushRef = useRef(false);
   const hasPendingPushRef = useRef(false);
@@ -68,7 +81,7 @@ export function useAuthSync({
       if (err instanceof ApiError && err.status === 401) {
         setUser(null);
         setSyncStatus('local');
-        onNotify('Session expired. Sign in again to resume cloud sync.');
+        onNotifyRef.current('Session expired. Sign in again to resume cloud sync.');
         return;
       }
       hasPendingPushRef.current = true;
@@ -76,9 +89,9 @@ export function useAuthSync({
         typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error'
       );
     }
-  }, [onNotify]);
+  }, []);
 
-  // Silent session check on initial load (Guest mode works immediately without blocking)
+  // Silent session check ONCE on initial mount (never re-runs on local edits!)
   useEffect(() => {
     let cancelled = false;
 
@@ -89,7 +102,7 @@ export function useAuthSync({
 
         if (res.user) {
           setUser(res.user);
-          if (res.data) {
+          if (res.data && !hasPendingPushRef.current) {
             skipNextPushRef.current = true;
             const normalized = normalizeAppData(res.data);
             if (!normalized.settings.userName && res.user.displayName) {
@@ -98,16 +111,16 @@ export function useAuthSync({
                 userName: res.user.displayName,
               };
             }
-            onHydrateCloudData(normalized);
+            onHydrateRef.current(normalized);
             setLastSyncedAt(res.updatedAt);
             setSyncStatus('synced');
             hydratedOnceRef.current = true;
           } else {
             hydratedOnceRef.current = true;
-            // Account exists with no saved state yet: upload current local data
+            // Account exists with no saved state yet (or user already edited locally): push local data
             void performPush(dataRef.current);
           }
-          onAutoRestoreSession?.();
+          onAutoRestoreRef.current?.();
         } else {
           setUser(null);
           setSyncStatus('local');
@@ -127,7 +140,7 @@ export function useAuthSync({
     return () => {
       cancelled = true;
     };
-  }, [onHydrateCloudData, onAutoRestoreSession, performPush]);
+  }, [performPush]);
 
   // Debounced auto-push whenever local data changes while signed in
   useEffect(() => {
@@ -177,9 +190,11 @@ export function useAuthSync({
 
       try {
         const res = await fetchCloudState();
-        if (res.data && res.updatedAt && res.updatedAt !== lastSyncedAt) {
+        // Never overwrite if the user started editing while the pull was in flight
+        if (hasPendingPushRef.current) return;
+        if (res.data && res.updatedAt && res.updatedAt !== lastSyncedAtRef.current) {
           skipNextPushRef.current = true;
-          onHydrateCloudData(normalizeAppData(res.data));
+          onHydrateRef.current(normalizeAppData(res.data));
           setLastSyncedAt(res.updatedAt);
           setSyncStatus('synced');
         }
@@ -199,7 +214,7 @@ export function useAuthSync({
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [lastSyncedAt, onHydrateCloudData, performPush]);
+  }, [performPush]);
 
   const register = useCallback(
     async (
@@ -242,13 +257,13 @@ export function useAuthSync({
       hydratedOnceRef.current = true;
       setUser(res.user);
       skipNextPushRef.current = true;
-      onHydrateCloudData(res.data ? normalizeAppData(res.data) : initialData);
+      onHydrateRef.current(res.data ? normalizeAppData(res.data) : initialData);
       setLastSyncedAt(res.updatedAt ?? new Date().toISOString());
       setSyncStatus('synced');
-      onNotify('Account created · Cloud sync enabled');
+      onNotifyRef.current('Account created · Cloud sync enabled');
       return res.user;
     },
-    [onHydrateCloudData, onNotify]
+    []
   );
 
   const login = useCallback(
@@ -276,7 +291,7 @@ export function useAuthSync({
             userName: res.user.displayName,
           };
         }
-        onHydrateCloudData(normalized);
+        onHydrateRef.current(normalized);
         hasCloudData =
           Boolean(normalized.settings.onboardingCompleted) ||
           Object.values(normalized.days).some((d) => d.entries.length > 0);
@@ -284,10 +299,10 @@ export function useAuthSync({
 
       setLastSyncedAt(res.updatedAt ?? new Date().toISOString());
       setSyncStatus('synced');
-      onNotify('Signed in · Synced with cloud');
+      onNotifyRef.current('Signed in · Synced with cloud');
       return { user: res.user, hasCloudData };
     },
-    [onHydrateCloudData, onNotify]
+    []
   );
 
   const logout = useCallback(async () => {
@@ -310,23 +325,23 @@ export function useAuthSync({
     setUser(null);
     setSyncStatus('local');
     setLastSyncedAt(null);
-    onSignedOutClearLocal();
-    onNotify('Signed out · Your data is safely saved in the cloud');
-  }, [onNotify, onSignedOutClearLocal]);
+    onSignedOutClearRef.current();
+    onNotifyRef.current('Signed out · Your data is safely saved in the cloud');
+  }, []);
 
   const syncNow = useCallback(async () => {
     if (!userRef.current) return;
     if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
     await performPush(dataRef.current);
-    onNotify('Synced with cloud');
-  }, [performPush, onNotify]);
+    onNotifyRef.current('Synced with cloud');
+  }, [performPush]);
 
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       await changeAccountPassword({ currentPassword, newPassword });
-      onNotify('Password updated · Other devices signed out');
+      onNotifyRef.current('Password updated · Other devices signed out');
     },
-    [onNotify]
+    []
   );
 
   const signOutAllDevices = useCallback(async () => {
@@ -344,9 +359,9 @@ export function useAuthSync({
     setUser(null);
     setSyncStatus('local');
     setLastSyncedAt(null);
-    onSignedOutClearLocal();
-    onNotify('Signed out on all devices');
-  }, [onNotify, onSignedOutClearLocal]);
+    onSignedOutClearRef.current();
+    onNotifyRef.current('Signed out on all devices');
+  }, []);
 
   const deleteMyAccount = useCallback(
     async (password: string) => {
@@ -357,10 +372,10 @@ export function useAuthSync({
       setUser(null);
       setSyncStatus('local');
       setLastSyncedAt(null);
-      onSignedOutClearLocal();
-      onNotify('Account permanently deleted');
+      onSignedOutClearRef.current();
+      onNotifyRef.current('Account permanently deleted');
     },
-    [onNotify, onSignedOutClearLocal]
+    []
   );
 
   return {

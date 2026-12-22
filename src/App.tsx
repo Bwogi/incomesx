@@ -134,6 +134,11 @@ export function App() {
     }
   }, [clearLocalSession]);
 
+  const handleNotify = useCallback(
+    (msg: string) => showToast(msg, false),
+    [showToast]
+  );
+
   const {
     user,
     syncStatus,
@@ -150,7 +155,7 @@ export function App() {
     onHydrateCloudData: hydrateFromCloud,
     onAutoRestoreSession: handleAutoRestoreSession,
     onSignedOutClearLocal: handleSignedOutClearLocal,
-    onNotify: (msg) => showToast(msg, false),
+    onNotify: handleNotify,
   });
 
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
