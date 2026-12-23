@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Cloud, Moon, Plus, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Cloud, Moon, Sun } from 'lucide-react';
 import type { AppSettings, Weekday } from '../../types';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { AuthUser } from '../../lib/api';
 import { getDefaultRestDays } from '../../lib/calculator';
 import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
+import { BrandLogo } from '../ui/BrandLogo';
 
 interface SetupWizardProps {
   settings: AppSettings;
@@ -107,8 +108,8 @@ export function SetupWizard({
           className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-1.5 py-1.5 text-xs font-semibold text-[#54607A] transition hover:text-[#161B2E] sm:gap-2 sm:px-2 dark:text-[#98A4BC] dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] dark:bg-[#1B2234]">
-            <Plus className="h-3.5 w-3.5 stroke-[3]" />
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1D2437] dark:ring-1 dark:ring-white/10">
+            <BrandLogo className="h-6 w-6" />
           </div>
           <span className="truncate font-extrabold text-[#161B2E] dark:text-[#F2F5FA]">more2day</span>
         </button>

@@ -76,21 +76,42 @@ function renderWinCardToCanvas(
   ctx.strokeStyle = '#262E43';
   ctx.stroke();
 
-  // Brand Row
-  ctx.beginPath();
-  ctx.arc(140, 146, 30, 0, Math.PI * 2);
-  ctx.fillStyle = '#22293F';
+  // Brand Row (Official more2day Rising Bars + Mint $ Coin Logo)
+  const logoX = 110;
+  const logoY = 112;
+  const logoSize = 68;
+  drawRoundedRect(ctx, logoX, logoY, logoSize, logoSize, 18);
+  ctx.fillStyle = '#1D2437';
   ctx.fill();
-  ctx.fillStyle = '#8CE3CB';
-  ctx.font = '800 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  ctx.strokeStyle = '#2A3450';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const ls = logoSize / 512;
+  const drawLogoBar = (bx: number, by: number, bw: number, bh: number, color: string) => {
+    drawRoundedRect(ctx, logoX + bx * ls, logoY + by * ls, bw * ls, bh * ls, (bw / 2) * ls);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  drawLogoBar(97, 303, 57, 112, '#3F9298');
+  drawLogoBar(176, 250, 57, 165, '#66B7B0');
+  drawLogoBar(256, 196, 57, 219, '#8CE0C9');
+
+  ctx.beginPath();
+  ctx.arc(logoX + 363 * ls, logoY + 149 * ls, 52 * ls, 0, Math.PI * 2);
+  ctx.fillStyle = '#8CE0C9';
+  ctx.fill();
+
+  ctx.fillStyle = '#1D2437';
+  ctx.font = '900 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('+', 140, 145);
+  ctx.fillText('$', logoX + 363 * ls, logoY + 150 * ls);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#F2F5FA';
   ctx.font = '800 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.fillText('more2day', 188, 146);
+  ctx.fillText('more2day', 194, 146);
 
   // Slogan Pill (top right)
   drawRoundedRect(ctx, 680, 118, 290, 56, 28);

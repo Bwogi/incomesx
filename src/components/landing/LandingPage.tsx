@@ -5,13 +5,13 @@ import {
   CalendarRange,
   LayoutGrid,
   Moon,
-  Plus,
   Settings,
   Sun,
 } from 'lucide-react';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { AuthUser } from '../../lib/api';
 import { formatCurrency } from '../../lib/dates';
+import { BrandLogo } from '../ui/BrandLogo';
 import { ProgressRing } from '../ui/ProgressRing';
 
 interface LandingPageProps {
@@ -82,8 +82,8 @@ export function LandingPage({
       <header className="relative z-20 mx-auto w-full max-w-4xl px-3.5 pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 sm:pt-6">
         <div className="flex items-center justify-between gap-2 rounded-full border border-white/80 bg-white/80 px-2.5 py-1.5 shadow-sm backdrop-blur-md sm:gap-3 sm:px-3 sm:py-2 dark:border-[#262E43] dark:bg-[#171C2B]/85">
           <div className="flex min-w-0 items-center gap-2 pl-0.5 sm:gap-2.5 sm:pl-1">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] dark:bg-[#1F273B]">
-              <Plus className="h-4 w-4 stroke-[3]" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1D2437] dark:ring-1 dark:ring-white/10">
+              <BrandLogo className="h-7 w-7" />
             </div>
             <span className="truncate text-sm font-extrabold tracking-tight">
               more2day

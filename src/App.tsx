@@ -41,6 +41,7 @@ import { SetupWizard } from './components/onboarding/SetupWizard';
 import { LogIncomeModal } from './components/tracker/LogIncomeModal';
 import { TodayTracker } from './components/tracker/TodayTracker';
 import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
+import { BrandLogo } from './components/ui/BrandLogo';
 import { Toast } from './components/ui/Toast';
 
 const WeeklyReport = lazy(() =>
@@ -466,9 +467,9 @@ export function App() {
             onClick={handleOpenLanding}
             title="more2day — Overview"
             aria-label="more2day overview"
-            className="flex h-[54px] w-[54px] items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] shadow-md transition hover:scale-[1.03] dark:bg-[#1B2234]"
+            className="flex h-[54px] w-[54px] items-center justify-center overflow-hidden rounded-full bg-[#1D2437] shadow-md transition hover:scale-[1.03] dark:ring-1 dark:ring-white/10"
           >
-            <Plus className="h-6 w-6 stroke-[3]" />
+            <BrandLogo className="h-[46px] w-[46px]" />
           </button>
 
           <nav
@@ -575,9 +576,9 @@ export function App() {
                 type="button"
                 onClick={handleOpenLanding}
                 aria-label="more2day overview"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#22293F] text-[#8CE3CB] md:hidden dark:bg-[#1B2234]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1D2437] md:hidden dark:ring-1 dark:ring-white/10"
               >
-                <Plus className="h-4 w-4 stroke-[3]" />
+                <BrandLogo className="h-7 w-7" />
               </button>
               <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 dark:bg-[#8CE3CB]" />
               <span className="truncate text-xs font-medium text-[#54607A] sm:hidden dark:text-[#98A4BC]">
