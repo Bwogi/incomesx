@@ -11,6 +11,7 @@ import type {
   Weekday,
   WeekSummary,
 } from '../types';
+import { DEFAULT_DAILY_NUDGE } from './nudges';
 import {
   addDays,
   formatMonthLabel,
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   onboardingCompleted: false,
   taxReservePercent: 0,
   countExpensesAgainstFloor: false,
+  dailyNudge: DEFAULT_DAILY_NUDGE,
 };
 
 export function getEntryExpense(entry: IncomeEntry): number {

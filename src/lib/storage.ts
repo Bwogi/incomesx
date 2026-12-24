@@ -1,5 +1,6 @@
 import type { AppData, SavingsMilestone, Weekday } from '../types';
 import { createInitialAppData, DEFAULT_SETTINGS, normalizeRestDays } from './calculator';
+import { normalizeDailyNudge } from './nudges';
 
 const STORAGE_KEY = 'more2day:data:v1';
 const LEGACY_STORAGE_KEY = 'income-stabilizer:data:v1';
@@ -64,6 +65,7 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
         ? Math.round(input.settings.taxReservePercent * 10) / 10
         : 0,
     countExpensesAgainstFloor: Boolean(input.settings?.countExpensesAgainstFloor),
+    dailyNudge: normalizeDailyNudge(input.settings?.dailyNudge),
   };
 
   const days =
@@ -164,6 +166,8 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     excusedDates,
     dismissedCheckInDate:
       typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,
+    dismissedNudgeDate:
+      typeof input.dismissedNudgeDate === 'string' ? input.dismissedNudgeDate : undefined,
     milestones,
   };
 }

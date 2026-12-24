@@ -32,12 +32,14 @@ import {
   WEEKDAY_NAMES_FULL,
 } from './lib/dates';
 import { useAuthSync } from './hooks/useAuthSync';
+import { useDailyNudge } from './hooks/useDailyNudge';
 import { useIncomeStore } from './hooks/useIncomeStore';
 import { useTheme } from './hooks/useTheme';
 import { useTodayKey } from './hooks/useTodayKey';
 import { AuthModal } from './components/auth/AuthModal';
 import { LandingPage } from './components/landing/LandingPage';
 import { SetupWizard } from './components/onboarding/SetupWizard';
+import { DailyNudgeBanner } from './components/tracker/DailyNudgeBanner';
 import { LogIncomeModal } from './components/tracker/LogIncomeModal';
 import { TodayTracker } from './components/tracker/TodayTracker';
 import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
@@ -113,6 +115,7 @@ export function App() {
     setWeekRestDay,
     toggleExcusedDay,
     dismissCheckIn,
+    dismissDailyNudge,
     setDayTargetOverride,
     updateSettings,
     completeOnboarding,
@@ -278,6 +281,18 @@ export function App() {
     () => computeAllTimeSummary(data, todayKey),
     [data, todayKey]
   );
+
+  const {
+    activeNudge,
+    notificationPermission,
+    requestNotificationPermission,
+    sendTestNudge,
+  } = useDailyNudge({
+    data,
+    todaySummary: todayLive,
+    weekSummary: currentWeekLive,
+    workdayStreak,
+  });
 
   const modalDaySummary = useMemo(
     () => computeDaySummary(logModalDate ?? selectedDate, data, todayKey),
@@ -745,6 +760,20 @@ export function App() {
             </div>
           )}
 
+          {/* Daily Catch-Up Nudge Banner (evening reminder when balance remains today) */}
+          {activeTab === 'today' && activeNudge && (
+            <DailyNudgeBanner
+              nudge={activeNudge}
+              currency={cur}
+              onLogShift={() => handleOpenLogModal(todayKey)}
+              onQuickWinDay={(remainingAmount) => {
+                addEntry(todayKey, remainingAmount, 'Completed daily minimum');
+                dismissDailyNudge(todayKey);
+              }}
+              onDismiss={dismissDailyNudge}
+            />
+          )}
+
           {/* Yesterday Check-In Nudge (prevents forgotten unlogged days) */}
           {activeTab === 'today' && yesterdayCheckIn && (
             <YesterdayCheckInBanner
@@ -845,6 +874,10 @@ export function App() {
                   onChangePassword={changePassword}
                   onSignOutAllDevices={signOutAllDevices}
                   onDeleteAccount={deleteMyAccount}
+                  notificationPermission={notificationPermission}
+                  onRequestNotificationPermission={requestNotificationPermission}
+                  onSendTestNudge={sendTestNudge}
+                  onNotify={handleNotify}
                 />
               </Suspense>
             )}

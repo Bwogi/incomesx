@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   ArrowRight,
+  Bell,
+  BellRing,
   BookOpen,
+  CalendarPlus,
   Check,
   Cloud,
   CloudOff,
@@ -20,13 +23,15 @@ import {
   TrendingUp,
   Upload,
 } from 'lucide-react';
-import type { AppData, AppSettings, Weekday } from '../../types';
+import type { AppData, AppSettings, DailyNudgeSettings, Weekday } from '../../types';
 import type { SyncStatus } from '../../hooks/useAuthSync';
+import type { BrowserNotificationPermission } from '../../hooks/useDailyNudge';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { AuthUser } from '../../lib/api';
 import { getDefaultRestDays, getTaxReservePercent } from '../../lib/calculator';
 import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
-import { exportBackupJson } from '../../lib/export';
+import { exportBackupJson, triggerDownload } from '../../lib/export';
+import { buildDailyReminderIcs, formatTime12h, normalizeDailyNudge } from '../../lib/nudges';
 import { normalizeAppData } from '../../lib/storage';
 
 interface SettingsViewProps {
@@ -47,9 +52,14 @@ interface SettingsViewProps {
   onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   onSignOutAllDevices: () => Promise<void>;
   onDeleteAccount: (password: string) => Promise<void>;
+  notificationPermission?: BrowserNotificationPermission;
+  onRequestNotificationPermission?: () => Promise<BrowserNotificationPermission>;
+  onSendTestNudge?: () => Promise<boolean>;
+  onNotify?: (msg: string) => void;
 }
 
 const CURRENCY_PRESETS = ['$', '£', '€', '¥', 'A$', 'C$'];
+const NUDGE_TIME_PRESETS = ['18:00', '19:30', '20:30', '21:30'];
 
 export function SettingsView({
   data,
@@ -69,6 +79,10 @@ export function SettingsView({
   onChangePassword,
   onSignOutAllDevices,
   onDeleteAccount,
+  notificationPermission = 'unsupported',
+  onRequestNotificationPermission,
+  onSendTestNudge,
+  onNotify,
 }: SettingsViewProps) {
   const [dailyMin, setDailyMin] = useState(String(data.settings.dailyMinimum));
   const [defaultRestDays, setDefaultRestDays] = useState<Weekday[]>(() =>
@@ -83,7 +97,33 @@ export function SettingsView({
   const [countExpensesAgainstFloor, setCountExpensesAgainstFloor] = useState<boolean>(
     Boolean(data.settings.countExpensesAgainstFloor)
   );
+  const [nudgeBusy, setNudgeBusy] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const dailyNudge = normalizeDailyNudge(data.settings.dailyNudge);
+
+  function saveDailyNudge(patch: Partial<DailyNudgeSettings>) {
+    const nextNudge = normalizeDailyNudge({ ...dailyNudge, ...patch });
+    onUpdateSettings({
+      ...data.settings,
+      dailyNudge: nextNudge,
+    });
+  }
+
+  function handleDownloadCalendarIcs() {
+    const appUrl =
+      typeof window !== 'undefined' && window.location.origin
+        ? `${window.location.origin}/#app`
+        : 'https://more2day.com/#app';
+    const ics = buildDailyReminderIcs({
+      time: dailyNudge.time,
+      dailyMinimum: data.settings.dailyMinimum,
+      currency: data.settings.currencySymbol || '$',
+      appUrl,
+    });
+    triggerDownload('daily-catchup-nudge.ics', ics, 'text/calendar;charset=utf-8');
+    onNotify?.(`Calendar reminder downloaded for ${formatTime12h(dailyNudge.time)}`);
+  }
   const [importStatus, setImportStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [securityPanel, setSecurityPanel] = useState<'none' | 'password' | 'delete'>('none');
@@ -143,6 +183,7 @@ export function SettingsView({
       onboardingCompleted: true,
       taxReservePercent,
       countExpensesAgainstFloor,
+      dailyNudge,
     });
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 2500);
@@ -480,6 +521,209 @@ export function SettingsView({
             <Moon className="h-3.5 w-3.5" />
             Dark
           </button>
+        </div>
+      </section>
+
+      {/* Daily Catch-Up Nudges */}
+      <section className="surface-card rounded-[24px] border border-slate-200/70 bg-white p-5 sm:p-6 dark:border-[#262E43] dark:bg-[#171C2B]">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                dailyNudge.enabled
+                  ? 'bg-[#CCEFEF] text-[#155E63] dark:bg-[#193338] dark:text-[#8CE3CB]'
+                  : 'bg-[#F3F5F8] text-[#64708A] dark:bg-[#1F2537] dark:text-[#8E9AB2]'
+              }`}
+            >
+              {dailyNudge.enabled ? (
+                <BellRing className="h-5 w-5" />
+              ) : (
+                <Bell className="h-5 w-5" />
+              )}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                  Daily Catch-Up Nudges
+                </h2>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    dailyNudge.enabled
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-[#8CE3CB]'
+                      : 'bg-[#F3F5F8] text-[#64708A] dark:bg-[#1F2537] dark:text-[#8E9AB2]'
+                  }`}
+                >
+                  {dailyNudge.enabled ? `On · ${formatTime12h(dailyNudge.time)}` : 'Off'}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-[#64708A] dark:text-[#8E9AB2]">
+                Get a gentle nudge when you still have an unmade balance left for today — so slow
+                days never slip by forgotten.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-label="Enable Daily Catch-Up Nudges"
+            aria-checked={dailyNudge.enabled}
+            onClick={() => {
+              const turningOn = !dailyNudge.enabled;
+              saveDailyNudge({ enabled: turningOn });
+              onNotify?.(
+                turningOn
+                  ? `Daily Catch-Up Nudges set for ${formatTime12h(dailyNudge.time)}`
+                  : 'Daily Catch-Up Nudges paused'
+              );
+            }}
+            className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+              dailyNudge.enabled
+                ? 'bg-[#1B7A7E] dark:bg-[#8CE3CB]'
+                : 'bg-slate-300 dark:bg-[#2C354D]'
+            }`}
+          >
+            <span
+              className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                dailyNudge.enabled ? 'translate-x-5.5 dark:bg-[#141926]' : 'translate-x-0.5'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-4 border-t border-slate-100 pt-4 dark:border-[#242B40]">
+          {/* Reminder Time Presets + Custom Picker */}
+          <div>
+            <span className="block text-xs font-semibold text-[#4C5870] dark:text-[#A0ADC6]">
+              Nudge time (local)
+            </span>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {NUDGE_TIME_PRESETS.map((preset) => {
+                const active = dailyNudge.time === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => saveDailyNudge({ time: preset, enabled: true })}
+                    className={`h-9 rounded-full border px-3.5 text-xs font-bold tabular-nums transition ${
+                      active
+                        ? 'border-[#1E2438] bg-[#1E2438] text-white dark:border-[#8CE3CB] dark:bg-[#8CE3CB] dark:text-[#141926]'
+                        : 'border-slate-200/80 bg-[#F5F7FA] text-[#39455E] hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
+                    }`}
+                  >
+                    {formatTime12h(preset)}
+                  </button>
+                );
+              })}
+              <input
+                type="time"
+                aria-label="Custom nudge time"
+                value={dailyNudge.time}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    saveDailyNudge({ time: e.target.value, enabled: true });
+                  }
+                }}
+                className="h-9 rounded-full border border-slate-200/90 bg-[#F5F7FA] px-3 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] focus:bg-white sm:text-xs dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
+              />
+            </div>
+          </div>
+
+          {/* Skip Rest Days Switch */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F8F9FC] px-3.5 py-2.5 dark:border dark:border-[#242B40] dark:bg-[#131826]">
+            <div>
+              <p className="text-xs font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                Skip scheduled days off
+              </p>
+              <p className="text-[11px] text-[#64708A] dark:text-[#8E9AB2]">
+                No nudges on your rest days or sick/holiday days off
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={dailyNudge.skipRestDays}
+              onClick={() => saveDailyNudge({ skipRestDays: !dailyNudge.skipRestDays })}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                dailyNudge.skipRestDays
+                  ? 'bg-[#1B7A7E] dark:bg-[#8CE3CB]'
+                  : 'bg-slate-300 dark:bg-[#2C354D]'
+              }`}
+            >
+              <span
+                className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                  dailyNudge.skipRestDays ? 'translate-x-5.5 dark:bg-[#141926]' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Delivery Channels: Browser/PWA Alerts + Offline Phone Calendar (.ics) */}
+          <div className="flex flex-wrap items-center gap-2">
+            {notificationPermission === 'granted' ? (
+              <button
+                type="button"
+                disabled={nudgeBusy}
+                onClick={() => {
+                  if (!onSendTestNudge) return;
+                  setNudgeBusy(true);
+                  void onSendTestNudge()
+                    .then((ok) =>
+                      onNotify?.(
+                        ok
+                          ? 'Test alert sent!'
+                          : 'Could not display browser notification — check OS notification settings'
+                      )
+                    )
+                    .finally(() => setNudgeBusy(false));
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] disabled:opacity-50 dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              >
+                <BellRing className="h-3.5 w-3.5" />
+                Send Test Alert
+              </button>
+            ) : notificationPermission === 'default' && onRequestNotificationPermission ? (
+              <button
+                type="button"
+                disabled={nudgeBusy}
+                onClick={() => {
+                  setNudgeBusy(true);
+                  void onRequestNotificationPermission()
+                    .then((res) => {
+                      if (res === 'granted') {
+                        saveDailyNudge({ enabled: true });
+                        onNotify?.('Browser alerts enabled!');
+                      } else if (res === 'denied') {
+                        onNotify?.('Browser alerts blocked — you can still use the Calendar reminder');
+                      }
+                    })
+                    .finally(() => setNudgeBusy(false));
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] disabled:opacity-50 dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              >
+                <BellRing className="h-3.5 w-3.5" />
+                Enable Browser Alerts
+              </button>
+            ) : notificationPermission === 'denied' ? (
+              <span className="inline-flex h-9 items-center rounded-full border border-amber-200 bg-amber-50 px-3 text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/12 dark:text-amber-300">
+                Browser alerts blocked in site settings
+              </span>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={handleDownloadCalendarIcs}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-[#F5F7FA] px-4 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+            >
+              <CalendarPlus className="h-3.5 w-3.5 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+              Add Daily Reminder to Calendar (.ics)
+            </button>
+          </div>
+
+          <p className="text-[11px] text-[#7B879E] dark:text-[#7E8BA3]">
+            Tip: Adding the <strong>.ics</strong> reminder to iPhone or Google Calendar guarantees a
+            daily ping even when your browser is closed.
+          </p>
         </div>
       </section>
 

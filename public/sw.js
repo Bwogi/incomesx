@@ -1,4 +1,4 @@
-const CACHE_NAME = 'more2day-v6';
+const CACHE_NAME = 'more2day-v7';
 const STATIC_ASSETS = [
   '/manifest.webmanifest',
   '/theme-init.js',
@@ -102,6 +102,23 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       });
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow('/#app');
+      }
+      return undefined;
     })
   );
 });

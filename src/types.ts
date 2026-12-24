@@ -26,6 +26,14 @@ export interface DayRecord {
   entries: IncomeEntry[];
 }
 
+export interface DailyNudgeSettings {
+  enabled: boolean;
+  /** Local 24h time in "HH:MM" format (default "19:30"). */
+  time: string;
+  /** Skip nudges on scheduled rest days and excused days off (default true). */
+  skipRestDays: boolean;
+}
+
 export interface AppSettings {
   dailyMinimum: number; // default 300
   workdaysPerWeek: number; // derived: 7 - defaultRestDays.length (default 6)
@@ -39,6 +47,8 @@ export interface AppSettings {
   taxReservePercent?: number;
   /** When true, daily minimum & unmade balances are measured against net take-home (gross - expenses). */
   countExpensesAgainstFloor?: boolean;
+  /** Optional daily evening catch-up nudge schedule. */
+  dailyNudge?: DailyNudgeSettings;
 }
 
 export interface TargetHistoryEntry {
@@ -73,7 +83,11 @@ export interface AppData {
    */
   dismissedCheckInDate?: string;
   /**
-   * Optional "What Am I Earning For?" bills & savings milestones.
+   * Date key (YYYY-MM-DD) when the user snoozed/dismissed today's Daily Catch-Up Nudge.
+   */
+  dismissedNudgeDate?: string;
+  /**
+   * Optional "What You're Earning For" bills & savings milestones.
    */
   milestones?: SavingsMilestone[];
 }

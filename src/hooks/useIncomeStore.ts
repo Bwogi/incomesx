@@ -225,6 +225,13 @@ export function useIncomeStore(todayKey: string) {
     }));
   }, []);
 
+  const dismissDailyNudge = useCallback((dateKey: string) => {
+    setData((prev) => ({
+      ...prev,
+      dismissedNudgeDate: dateKey,
+    }));
+  }, []);
+
   const setDayTargetOverride = useCallback(
     (dateKey: string, dailyMinimum: number) => {
       const cleanMin = roundMoney(dailyMinimum);
@@ -449,6 +456,7 @@ export function useIncomeStore(todayKey: string) {
     setWeekRestDay,
     toggleExcusedDay,
     dismissCheckIn,
+    dismissDailyNudge,
     setDayTargetOverride,
     updateSettings,
     completeOnboarding,
