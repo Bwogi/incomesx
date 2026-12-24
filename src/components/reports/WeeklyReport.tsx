@@ -9,10 +9,12 @@ import {
 } from '../../lib/dates';
 import { buildWeekReportCsv, buildWeekTextSummary, triggerDownload } from '../../lib/export';
 import { computeSourceBreakdown, getTaxReservePercent } from '../../lib/calculator';
+import { computePeriodInsights } from '../../lib/insights';
 import { KpiCard } from '../ui/KpiCard';
 import { ProgressRing } from '../ui/ProgressRing';
 import { ReportHeader } from '../ui/ReportHeader';
 import { StatusBadge } from '../ui/StatusBadge';
+import { InsightsCard } from './InsightsCard';
 import { SourceBreakdownCard } from './SourceBreakdownCard';
 import { TakeHomeSummaryCard } from './TakeHomeSummaryCard';
 import { WeeklyBarChart } from './WeeklyBarChart';
@@ -48,9 +50,14 @@ export function WeeklyReport({
     todayKey >= weekSummary.weekStartKey && todayKey <= weekSummary.weekEndKey;
 
   const weeklyPct =
-    weekSummary.weeklyTarget > 0
-      ? Math.min(100, Math.round((weekSummary.totalEarned / weekSummary.weeklyTarget) * 100))
+    weekSummary.effectiveWeeklyTarget > 0
+      ? Math.min(
+          100,
+          Math.round((weekSummary.totalEarned / weekSummary.effectiveWeeklyTarget) * 100)
+        )
       : 0;
+
+  const weekInsights = computePeriodInsights(weekSummary.days, dailyMinimum, cur);
 
   function handleExportCsv() {
     if (!isPro && onRequirePro) {
@@ -134,7 +141,7 @@ export function WeeklyReport({
           icon={<CalendarCheck2 className="h-3.5 w-3.5" />}
           label="Total earned"
           value={formatCurrency(weekSummary.totalEarned, cur)}
-          valueSuffix={`/ ${formatCurrency(weekSummary.weeklyTarget, cur)}`}
+          valueSuffix={`/ ${formatCurrency(weekSummary.effectiveWeeklyTarget, cur)}`}
           rightVisual={
             <ProgressRing
               percent={weeklyPct}
@@ -148,6 +155,9 @@ export function WeeklyReport({
           footer={
             <span className="tabular-nums">
               {weekSummary.daysHit} of {weekSummary.workdaysTotal} workdays hit
+              {weekSummary.carryoverFromPrevWeek > 0
+                ? ` · +${formatCurrency(weekSummary.carryoverFromPrevWeek, cur)} rollover`
+                : ''}
             </span>
           }
         />
@@ -192,6 +202,11 @@ export function WeeklyReport({
           footer="Surplus minus unmade balances"
         />
       </section>
+
+      <InsightsCard
+        insights={weekInsights}
+        periodLabel={formatWeekRange(weekSummary.weekStartKey)}
+      />
 
       <WeeklyBarChart
         weekSummary={weekSummary}

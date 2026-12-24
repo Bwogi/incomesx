@@ -49,6 +49,10 @@ export interface AppSettings {
   countExpensesAgainstFloor?: boolean;
   /** Optional daily evening catch-up nudge schedule. */
   dailyNudge?: DailyNudgeSettings;
+  /** When true, unmade net deficit from the prior logged week carries into this week's catch-up pace. */
+  weeklyRolloverEnabled?: boolean;
+  /** Optional max dollar cap on weekly rollover (0 or omitted = uncapped). */
+  weeklyRolloverCap?: number;
 }
 
 export interface TargetHistoryEntry {
@@ -178,7 +182,15 @@ export interface WeekSummary {
    */
   netVsFullWeek: number;
   /**
-   * Remaining dollars needed to reach the full weeklyTarget (e.g. $1,800).
+   * Unmade deficit carried forward from the previous logged week when Weekly Rollover is enabled.
+   */
+  carryoverFromPrevWeek: number;
+  /**
+   * weeklyTarget + carryoverFromPrevWeek (equals weeklyTarget when rollover is off or 0).
+   */
+  effectiveWeeklyTarget: number;
+  /**
+   * Remaining dollars needed to reach the full weeklyTarget (or effectiveWeeklyTarget with rollover).
    */
   remainingForWeeklyGoal: number;
   /**

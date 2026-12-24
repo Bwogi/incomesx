@@ -344,26 +344,43 @@ export function TodayMissionHero({
             {weekSummary.remainingForWeeklyGoal === 0 ? (
               <>
                 <strong className="text-[#11684E] dark:text-[#8CE3CB]">
-                  Weekly {formatCurrency(weekSummary.weeklyTarget, cur)} goal hit!
+                  Weekly {formatCurrency(weekSummary.effectiveWeeklyTarget, cur)} goal hit
+                  {weekSummary.carryoverFromPrevWeek > 0
+                    ? ` (including ${formatCurrency(weekSummary.carryoverFromPrevWeek, cur)} rollover)`
+                    : ''}
+                  !
                 </strong>{' '}
                 Everything else this week is pure surplus.
               </>
             ) : weekSummary.remainingWorkdays > 0 ? (
               <>
-                <strong className="text-[#161B2E] dark:text-[#F2F5FA]">Weekly pace:</strong> Need{' '}
+                <strong className="text-[#161B2E] dark:text-[#F2F5FA]">Weekly pace:</strong>{' '}
+                {weekSummary.carryoverFromPrevWeek > 0 && (
+                  <>
+                    Includes{' '}
+                    <strong className="tabular-nums text-amber-700 dark:text-amber-300">
+                      {formatCurrency(weekSummary.carryoverFromPrevWeek, cur)}
+                    </strong>{' '}
+                    carried over from last week — need{' '}
+                  </>
+                )}
+                {weekSummary.carryoverFromPrevWeek === 0 && 'Need '}
                 <strong className="tabular-nums text-[#161B2E] dark:text-white">
                   {formatCurrency(weekSummary.requiredDailyPace, cur)}/day
                 </strong>{' '}
                 across {weekSummary.remainingWorkdays} remaining{' '}
                 {weekSummary.remainingWorkdays === 1 ? 'workday' : 'workdays'}
                 {weekSummary.requiredDailyPace > dailyMinimum
-                  ? ` — or earn ${formatCurrency(Math.abs(weekSummary.netBalanceToDate), cur)} on your day off to wipe out earlier shortfalls.`
-                  : ` to finish at ${formatCurrency(weekSummary.weeklyTarget, cur)}.`}
+                  ? ` — or earn ${formatCurrency(
+                      Math.abs(weekSummary.netBalanceToDate) + weekSummary.carryoverFromPrevWeek,
+                      cur
+                    )} on your day off to wipe out earlier shortfalls.`
+                  : ` to finish at ${formatCurrency(weekSummary.effectiveWeeklyTarget, cur)}.`}
               </>
             ) : (
               <>
                 Week finished {formatCurrency(weekSummary.remainingForWeeklyGoal, cur)} under{' '}
-                {formatCurrency(weekSummary.weeklyTarget, cur)}.
+                {formatCurrency(weekSummary.effectiveWeeklyTarget, cur)}.
               </>
             )}
           </p>

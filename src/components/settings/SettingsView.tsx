@@ -101,6 +101,12 @@ export function SettingsView({
   const [countExpensesAgainstFloor, setCountExpensesAgainstFloor] = useState<boolean>(
     Boolean(data.settings.countExpensesAgainstFloor)
   );
+  const [weeklyRolloverEnabled, setWeeklyRolloverEnabled] = useState<boolean>(
+    Boolean(data.settings.weeklyRolloverEnabled)
+  );
+  const [weeklyRolloverCap, setWeeklyRolloverCap] = useState<number>(
+    data.settings.weeklyRolloverCap ?? 0
+  );
   const [nudgeBusy, setNudgeBusy] = useState(false);
   const [portalBusy, setPortalBusy] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -165,6 +171,8 @@ export function SettingsView({
     setUserName(data.settings.userName ?? '');
     setTaxReservePercent(getTaxReservePercent(data.settings));
     setCountExpensesAgainstFloor(Boolean(data.settings.countExpensesAgainstFloor));
+    setWeeklyRolloverEnabled(Boolean(data.settings.weeklyRolloverEnabled));
+    setWeeklyRolloverCap(data.settings.weeklyRolloverCap ?? 0);
   }, [
     data.settings.dailyMinimum,
     restDaysKey,
@@ -173,6 +181,8 @@ export function SettingsView({
     data.settings.userName,
     data.settings.taxReservePercent,
     data.settings.countExpensesAgainstFloor,
+    data.settings.weeklyRolloverEnabled,
+    data.settings.weeklyRolloverCap,
   ]);
 
   const workdays = 7 - defaultRestDays.length;
@@ -205,6 +215,8 @@ export function SettingsView({
       taxReservePercent,
       countExpensesAgainstFloor,
       dailyNudge,
+      weeklyRolloverEnabled,
+      weeklyRolloverCap: weeklyRolloverEnabled ? weeklyRolloverCap : 0,
     });
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 2500);
@@ -1100,6 +1112,71 @@ export function SettingsView({
                 />
               </button>
             </div>
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200/70 pt-3.5 dark:border-[#242B40]">
+              <div>
+                <p className="text-xs font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                  Carry unmade balances into next week (Weekly Rollover)
+                </p>
+                <p className="text-[11px] text-[#64708A] dark:text-[#8E9AB2]">
+                  Optional: if last week ended short, add that unmade balance to this week’s
+                  catch-up pace.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Enable Weekly Rollover"
+                aria-checked={weeklyRolloverEnabled}
+                onClick={() => setWeeklyRolloverEnabled((prev) => !prev)}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                  weeklyRolloverEnabled
+                    ? 'bg-[#1B7A7E] dark:bg-[#8CE3CB]'
+                    : 'bg-slate-300 dark:bg-[#2C354D]'
+                }`}
+              >
+                <span
+                  className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                    weeklyRolloverEnabled
+                      ? 'translate-x-5.5 dark:bg-[#141926]'
+                      : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {weeklyRolloverEnabled && (
+              <div className="pl-0.5">
+                <span className="block text-[11px] font-semibold text-[#54607A] dark:text-[#98A4BC]">
+                  Max rollover cap per week
+                </span>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {[
+                    { label: 'No cap', value: 0 },
+                    {
+                      label: `Cap at 1× floor (${formatCurrency(validDaily || 300, currencySymbol || '$')})`,
+                      value: validDaily || 300,
+                    },
+                    {
+                      label: `Cap at 2× floor (${formatCurrency((validDaily || 300) * 2, currencySymbol || '$')})`,
+                      value: (validDaily || 300) * 2,
+                    },
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setWeeklyRolloverCap(opt.value)}
+                      className={`h-8 rounded-full border px-3 text-[11px] font-semibold tabular-nums transition ${
+                        weeklyRolloverCap === opt.value
+                          ? 'border-[#1E2438] bg-[#1E2438] text-white dark:border-[#8CE3CB] dark:bg-[#8CE3CB] dark:text-[#141926]'
+                          : 'border-slate-200/80 bg-white text-[#39455E] hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#CBD5E1]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">

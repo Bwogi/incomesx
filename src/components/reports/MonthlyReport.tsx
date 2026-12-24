@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { AllTimeSummary, AppData, MonthSummary } from '../../types';
 import { computeSourceBreakdown, getTaxReservePercent } from '../../lib/calculator';
+import { computePeriodInsights } from '../../lib/insights';
 import {
   formatCurrency,
   formatShortDate,
@@ -19,6 +20,7 @@ import { KpiCard } from '../ui/KpiCard';
 import { ProgressRing } from '../ui/ProgressRing';
 import { ReportHeader } from '../ui/ReportHeader';
 import { AllTimeBalanceCard } from './AllTimeBalanceCard';
+import { InsightsCard } from './InsightsCard';
 import { MonthlyCalendarGrid } from './MonthlyCalendarGrid';
 import { SourceBreakdownCard } from './SourceBreakdownCard';
 import { TakeHomeSummaryCard } from './TakeHomeSummaryCard';
@@ -59,6 +61,8 @@ export function MonthlyReport({
     monthSummary.monthlyTarget > 0
       ? Math.min(100, Math.round((monthSummary.totalEarned / monthSummary.monthlyTarget) * 100))
       : 0;
+
+  const monthInsights = computePeriodInsights(monthSummary.days, dailyMinimum, cur);
 
   function shiftMonth(delta: number) {
     const dt = new Date(monthSummary.year, monthSummary.month + delta, 1);
@@ -191,6 +195,8 @@ export function MonthlyReport({
       </section>
 
       <AllTimeBalanceCard summary={allTimeSummary} currency={cur} />
+
+      <InsightsCard insights={monthInsights} periodLabel={monthSummary.label} />
 
       <TakeHomeSummaryCard
         periodLabel={monthSummary.label}

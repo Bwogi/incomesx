@@ -88,8 +88,11 @@ export function TodayTracker({
       : Math.max(0, Math.round((selectedDay.target - selectedDay.earned) * 100) / 100);
 
   const weeklyPct =
-    weekSummary.weeklyTarget > 0
-      ? Math.min(100, Math.round((weekSummary.totalEarned / weekSummary.weeklyTarget) * 100))
+    weekSummary.effectiveWeeklyTarget > 0
+      ? Math.min(
+          100,
+          Math.round((weekSummary.totalEarned / weekSummary.effectiveWeeklyTarget) * 100)
+        )
       : 0;
 
   function handleToggleRestDay() {
@@ -130,9 +133,13 @@ export function TodayTracker({
             <KpiCard
               tone="aqua"
               icon={<CalendarCheck2 className="h-3.5 w-3.5" />}
-              label={`Week (${weekSummary.workdaysTotal}d)`}
+              label={
+                weekSummary.carryoverFromPrevWeek > 0
+                  ? `Week (${weekSummary.workdaysTotal}d + rollover)`
+                  : `Week (${weekSummary.workdaysTotal}d)`
+              }
               value={formatCurrency(weekSummary.totalEarned, cur)}
-              valueSuffix={`/ ${formatCurrency(weekSummary.weeklyTarget, cur)}`}
+              valueSuffix={`/ ${formatCurrency(weekSummary.effectiveWeeklyTarget, cur)}`}
               rightVisual={
                 <ProgressRing percent={weeklyPct} label={`${weeklyPct}%`} size={46} strokeWidth={4.5} />
               }

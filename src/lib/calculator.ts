@@ -35,6 +35,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   taxReservePercent: 0,
   countExpensesAgainstFloor: false,
   dailyNudge: DEFAULT_DAILY_NUDGE,
+  weeklyRolloverEnabled: false,
+  weeklyRolloverCap: 0,
 };
 
 export function getEntryExpense(entry: IncomeEntry): number {
@@ -388,7 +390,8 @@ export function computeDaySummary(
 export function computeWeekSummary(
   weekStartKey: string,
   data: AppData,
-  todayKey: string
+  todayKey: string,
+  includeRollover = true
 ): WeekSummary {
   const weekDates = getWeekDates(weekStartKey);
   const weekEndKey = addDays(weekStartKey, 6);
@@ -418,15 +421,35 @@ export function computeWeekSummary(
   const grossShortfallWithToday = roundMoney(grossShortfall + todayRemaining);
   const totalSurplus = roundMoney(days.reduce((s, d) => s + d.surplus, 0));
 
+  // Optional Weekly Rollover: carry prior week's net deficit forward if user logged in that week
+  let carryoverFromPrevWeek = 0;
+  if (includeRollover && data.settings.weeklyRolloverEnabled) {
+    const prevWeekStart = addDays(weekStartKey, -7);
+    const prevWeek = computeWeekSummary(prevWeekStart, data, todayKey, false);
+    const prevWeekHadLogs = prevWeek.days.some((d) => d.entries.length > 0);
+    if (prevWeekHadLogs && prevWeek.netBalanceToDate < 0) {
+      const rawCarry = roundMoney(Math.abs(prevWeek.netBalanceToDate));
+      const cap =
+        typeof data.settings.weeklyRolloverCap === 'number' &&
+        Number.isFinite(data.settings.weeklyRolloverCap) &&
+        data.settings.weeklyRolloverCap > 0
+          ? roundMoney(data.settings.weeklyRolloverCap)
+          : 0;
+      carryoverFromPrevWeek = cap > 0 ? roundMoney(Math.min(rawCarry, cap)) : rawCarry;
+    }
+  }
+
+  const effectiveWeeklyTarget = roundMoney(weeklyTarget + carryoverFromPrevWeek);
+
   // Net balance across closed days + surplus (surpluses offset missed balances)
   const netBalanceToDate = roundMoney(totalSurplus - grossShortfall);
-  const netVsFullWeek = roundMoney(totalEarned - weeklyTarget);
-  const remainingForWeeklyGoal = roundMoney(Math.max(0, weeklyTarget - totalEarned));
+  const netVsFullWeek = roundMoney(totalEarned - effectiveWeeklyTarget);
+  const remainingForWeeklyGoal = roundMoney(Math.max(0, effectiveWeeklyTarget - totalEarned));
 
   const { remainingWorkdays, requiredDailyPace } = computeRemainingPace(
     days,
     workdays,
-    weeklyTarget,
+    effectiveWeeklyTarget,
     totalEarned,
     remainingForWeeklyGoal
   );
@@ -442,6 +465,8 @@ export function computeWeekSummary(
     restDayDates,
     days,
     weeklyTarget,
+    carryoverFromPrevWeek,
+    effectiveWeeklyTarget,
     elapsedTarget,
     targetIncludingToday,
     totalEarned,

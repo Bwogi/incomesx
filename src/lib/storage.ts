@@ -66,6 +66,13 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
         : 0,
     countExpensesAgainstFloor: Boolean(input.settings?.countExpensesAgainstFloor),
     dailyNudge: normalizeDailyNudge(input.settings?.dailyNudge),
+    weeklyRolloverEnabled: Boolean(input.settings?.weeklyRolloverEnabled),
+    weeklyRolloverCap:
+      typeof input.settings?.weeklyRolloverCap === 'number' &&
+      Number.isFinite(input.settings.weeklyRolloverCap) &&
+      input.settings.weeklyRolloverCap > 0
+        ? Math.round(input.settings.weeklyRolloverCap * 100) / 100
+        : 0,
   };
 
   const days =
