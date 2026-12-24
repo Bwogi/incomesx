@@ -3,7 +3,21 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sun, 1 = Mon, ..., 6 = S
 export interface IncomeEntry {
   id: string;
   amount: number;
+  /** Optional shift expense (gas, tolls, platform fees) deducted to compute Net Take-Home. */
+  expense?: number;
   note: string;
+  createdAt: string;
+}
+
+export type MilestoneScope = 'month' | 'all_time';
+export type MilestoneSource = 'earned' | 'surplus';
+
+export interface SavingsMilestone {
+  id: string;
+  title: string;
+  targetAmount: number;
+  scope: MilestoneScope;
+  source: MilestoneSource;
   createdAt: string;
 }
 
@@ -21,6 +35,10 @@ export interface AppSettings {
   currencySymbol: string; // default '$'
   userName?: string;
   onboardingCompleted?: boolean;
+  /** Optional tax set-aside percentage (0-50, default 0 = off). */
+  taxReservePercent?: number;
+  /** When true, daily minimum & unmade balances are measured against net take-home (gross - expenses). */
+  countExpensesAgainstFloor?: boolean;
 }
 
 export interface TargetHistoryEntry {
@@ -54,6 +72,10 @@ export interface AppData {
    * Date key (YYYY-MM-DD) of a "Yesterday Check-In" nudge the user explicitly dismissed.
    */
   dismissedCheckInDate?: string;
+  /**
+   * Optional "What Am I Earning For?" bills & savings milestones.
+   */
+  milestones?: SavingsMilestone[];
 }
 
 export type DayStatus =
@@ -76,6 +98,9 @@ export interface DaySummary {
   isFuture: boolean;
   target: number; // dailyMinimum on workday, 0 on rest day
   earned: number;
+  grossEarned: number;
+  totalExpenses: number;
+  netTakeHome: number;
   entries: IncomeEntry[];
   /**
    * Unmade daily balance for elapsed (past) workdays.
@@ -108,6 +133,11 @@ export interface WeekSummary {
   elapsedTarget: number; // includes past workdays; optionally excludes/includes today cleanly
   targetIncludingToday: number;
   totalEarned: number;
+  totalGrossEarned: number;
+  totalExpenses: number;
+  totalNetTakeHome: number;
+  estimatedTaxReserve: number;
+  afterTaxTakeHome: number;
   /**
    * Sum of missed daily balances on elapsed past workdays (never offset by surplus).
    */
@@ -179,6 +209,11 @@ export interface MonthSummary {
   monthlyTarget: number;
   elapsedTarget: number;
   totalEarned: number;
+  totalGrossEarned: number;
+  totalExpenses: number;
+  totalNetTakeHome: number;
+  estimatedTaxReserve: number;
+  afterTaxTakeHome: number;
   /**
    * Strict sum of missed daily balances across all elapsed past workdays in the month.
    */
@@ -212,6 +247,9 @@ export interface AllTimeSummary {
   firstLoggedDate: string | null;
   totalDaysTracked: number;
   totalEarned: number;
+  totalGrossEarned: number;
+  totalExpenses: number;
+  totalNetTakeHome: number;
   grossShortfall: number;
   totalSurplus: number;
   cumulativeNetBalance: number;

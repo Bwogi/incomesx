@@ -107,6 +107,9 @@ export function App() {
     addEntry,
     updateEntry,
     deleteEntry,
+    addMilestone,
+    updateMilestone,
+    deleteMilestone,
     setWeekRestDay,
     toggleExcusedDay,
     dismissCheckIn,
@@ -264,6 +267,11 @@ export function App() {
   const yesterdayCheckIn = useMemo(
     () => getYesterdayCheckIn(data, todayKey),
     [data, todayKey]
+  );
+
+  const currentMonthLive = useMemo(
+    () => computeMonthSummary(todayDate.getFullYear(), todayDate.getMonth(), data, todayKey),
+    [todayDate, data, todayKey]
   );
 
   const allTimeSummary = useMemo(
@@ -756,11 +764,16 @@ export function App() {
                 selectedDate={selectedDate}
                 selectedDay={selectedDaySummary}
                 weekSummary={trackerWeekSummary}
+                currentMonthSummary={currentMonthLive}
+                allTimeSummary={allTimeSummary}
                 onSelectDate={setSelectedDate}
                 onOpenLogModal={() => handleOpenLogModal(selectedDate)}
                 onAddEntry={addEntry}
                 onUpdateEntry={updateEntry}
                 onDeleteEntry={deleteEntry}
+                onAddMilestone={addMilestone}
+                onUpdateMilestone={updateMilestone}
+                onDeleteMilestone={deleteMilestone}
                 onSetWeekRestDay={setWeekRestDay}
                 onToggleExcusedDay={toggleExcusedDay}
                 onChangeDailyMinimum={(newMin) => {

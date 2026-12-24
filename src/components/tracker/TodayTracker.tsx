@@ -1,11 +1,20 @@
 import { AlertCircle, CalendarCheck2, Scale } from 'lucide-react';
-import type { AppData, DaySummary, WeekSummary } from '../../types';
+import type {
+  AllTimeSummary,
+  AppData,
+  DaySummary,
+  MilestoneScope,
+  MilestoneSource,
+  MonthSummary,
+  WeekSummary,
+} from '../../types';
 import { formatCurrency } from '../../lib/dates';
 import { KpiCard } from '../ui/KpiCard';
 import { ProgressRing } from '../ui/ProgressRing';
 import { TodayMissionHero } from './TodayMissionHero';
 import { WeekStrip } from './WeekStrip';
 import { EntriesListCard } from './EntriesListCard';
+import { MilestonesCard } from './MilestonesCard';
 
 interface TodayTrackerProps {
   data: AppData;
@@ -13,11 +22,33 @@ interface TodayTrackerProps {
   selectedDate: string;
   selectedDay: DaySummary;
   weekSummary: WeekSummary;
+  currentMonthSummary: MonthSummary;
+  allTimeSummary: AllTimeSummary;
   onSelectDate: (dateKey: string) => void;
   onOpenLogModal: () => void;
-  onAddEntry: (dateKey: string, amount: number, note: string) => void;
-  onUpdateEntry: (dateKey: string, entryId: string, amount: number, note: string) => void;
+  onAddEntry: (dateKey: string, amount: number, note: string, expense?: number) => void;
+  onUpdateEntry: (
+    dateKey: string,
+    entryId: string,
+    amount: number,
+    note: string,
+    expense?: number
+  ) => void;
   onDeleteEntry: (dateKey: string, entryId: string) => void;
+  onAddMilestone: (
+    title: string,
+    targetAmount: number,
+    scope: MilestoneScope,
+    source: MilestoneSource
+  ) => void;
+  onUpdateMilestone: (
+    milestoneId: string,
+    title: string,
+    targetAmount: number,
+    scope: MilestoneScope,
+    source: MilestoneSource
+  ) => void;
+  onDeleteMilestone: (milestoneId: string) => void;
   onSetWeekRestDay: (weekStartKey: string, restDayDate: string) => void;
   onToggleExcusedDay: (dateKey: string) => void;
   onChangeDailyMinimum: (dailyMinimum: number) => void;
@@ -30,11 +61,16 @@ export function TodayTracker({
   selectedDate,
   selectedDay,
   weekSummary,
+  currentMonthSummary,
+  allTimeSummary,
   onSelectDate,
   onOpenLogModal,
   onAddEntry,
   onUpdateEntry,
   onDeleteEntry,
+  onAddMilestone,
+  onUpdateMilestone,
+  onDeleteMilestone,
   onSetWeekRestDay,
   onToggleExcusedDay,
   onChangeDailyMinimum,
@@ -159,6 +195,17 @@ export function TodayTracker({
           onDeleteEntry={onDeleteEntry}
         />
       </div>
+
+      {/* 3. "What Am I Earning For?" Bills & Savings Milestones */}
+      <MilestonesCard
+        milestones={data.milestones ?? []}
+        currentMonthSummary={currentMonthSummary}
+        allTimeSummary={allTimeSummary}
+        currency={cur}
+        onAddMilestone={onAddMilestone}
+        onUpdateMilestone={onUpdateMilestone}
+        onDeleteMilestone={onDeleteMilestone}
+      />
     </div>
   );
 }

@@ -15,24 +15,31 @@ function daysToCsvRows(days: DaySummary[]): string[] {
     'Day',
     'Day Type',
     'Target',
-    'Earned',
+    'Gross Earned',
+    'Shift Expenses',
+    'Net Take-Home',
     'Unmade Balance (Shortfall)',
     'Surplus',
-    'Net',
+    'Net vs Target',
     'Status',
     'Notes',
   ].join(',');
 
   const rows = days.map((d) => {
     const notes = d.entries
-      .map((e) => (e.note ? `${e.note} (${e.amount})` : String(e.amount)))
+      .map((e) => {
+        const expStr = e.expense && e.expense > 0 ? ` - ${e.expense} exp` : '';
+        return e.note ? `${e.note} (${e.amount}${expStr})` : `${e.amount}${expStr}`;
+      })
       .join(' | ');
     return [
       d.date,
       WEEKDAY_NAMES_SHORT[d.weekday],
       d.isRestDay ? 'Rest Day' : d.isExcusedDay ? 'Excused Off' : 'Workday',
       d.target.toFixed(2),
-      d.earned.toFixed(2),
+      d.grossEarned.toFixed(2),
+      d.totalExpenses.toFixed(2),
+      d.netTakeHome.toFixed(2),
       d.shortfall.toFixed(2),
       d.surplus.toFixed(2),
       d.netDelta.toFixed(2),
@@ -55,12 +62,14 @@ export function buildWeekReportCsv(week: WeekSummary): string {
       '',
       `${week.workdaysTotal} workdays`,
       week.weeklyTarget.toFixed(2),
-      week.totalEarned.toFixed(2),
+      week.totalGrossEarned.toFixed(2),
+      week.totalExpenses.toFixed(2),
+      week.totalNetTakeHome.toFixed(2),
       week.grossShortfall.toFixed(2),
       week.totalSurplus.toFixed(2),
       week.netBalanceToDate.toFixed(2),
       `${week.daysHit}/${week.workdaysTotal} hit`,
-      '',
+      week.estimatedTaxReserve > 0 ? `Tax Reserve: ${week.estimatedTaxReserve.toFixed(2)}` : '',
     ]
       .map(escapeCsvCell)
       .join(',')
@@ -77,12 +86,14 @@ export function buildMonthReportCsv(month: MonthSummary): string {
       '',
       `${month.workdaysTotal} workdays`,
       month.monthlyTarget.toFixed(2),
-      month.totalEarned.toFixed(2),
+      month.totalGrossEarned.toFixed(2),
+      month.totalExpenses.toFixed(2),
+      month.totalNetTakeHome.toFixed(2),
       month.grossShortfall.toFixed(2),
       month.totalSurplus.toFixed(2),
       month.netBalanceToDate.toFixed(2),
       `${month.daysHit} hit / ${month.daysShortfall} missed (${month.hitRate}%)`,
-      '',
+      month.estimatedTaxReserve > 0 ? `Tax Reserve: ${month.estimatedTaxReserve.toFixed(2)}` : '',
     ]
       .map(escapeCsvCell)
       .join(',')
@@ -119,6 +130,15 @@ export function buildWeekTextSummary(week: WeekSummary, currency: string): strin
     `• Extra Surplus: +${formatCurrency(week.totalSurplus, currency)}`,
     `• Net Balance: ${formatCurrency(week.netBalanceToDate, currency, true)}`,
   ];
+  if (week.totalExpenses > 0 || week.estimatedTaxReserve > 0) {
+    lines.push(
+      `• Take-Home: ${formatCurrency(week.totalNetTakeHome, currency)} (Gross ${formatCurrency(week.totalGrossEarned, currency)} − ${formatCurrency(week.totalExpenses, currency)} expenses${
+        week.estimatedTaxReserve > 0
+          ? ` · Est. Tax Reserve ${formatCurrency(week.estimatedTaxReserve, currency)}`
+          : ''
+      })`
+    );
+  }
   if (week.remainingForWeeklyGoal > 0 && week.remainingWorkdays > 0) {
     lines.push(
       `• Pace Needed: ${formatCurrency(week.requiredDailyPace, currency)}/day across ${week.remainingWorkdays} remaining ${week.remainingWorkdays === 1 ? 'workday' : 'workdays'}`
@@ -135,5 +155,14 @@ export function buildMonthTextSummary(month: MonthSummary, currency: string): st
     `• Extra Surplus: +${formatCurrency(month.totalSurplus, currency)}`,
     `• Net Balance: ${formatCurrency(month.netBalanceToDate, currency, true)}`,
   ];
+  if (month.totalExpenses > 0 || month.estimatedTaxReserve > 0) {
+    lines.push(
+      `• Take-Home: ${formatCurrency(month.totalNetTakeHome, currency)} (Gross ${formatCurrency(month.totalGrossEarned, currency)} − ${formatCurrency(month.totalExpenses, currency)} expenses${
+        month.estimatedTaxReserve > 0
+          ? ` · Est. Tax Reserve ${formatCurrency(month.estimatedTaxReserve, currency)}`
+          : ''
+      })`
+    );
+  }
   return lines.join('\n');
 }

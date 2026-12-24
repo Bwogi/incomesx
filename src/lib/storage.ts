@@ -1,4 +1,4 @@
-import type { AppData, Weekday } from '../types';
+import type { AppData, SavingsMilestone, Weekday } from '../types';
 import { createInitialAppData, DEFAULT_SETTINGS, normalizeRestDays } from './calculator';
 
 const STORAGE_KEY = 'more2day:data:v1';
@@ -56,6 +56,14 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     defaultRestDays,
     defaultRestDay: defaultRestDays[0] ?? DEFAULT_SETTINGS.defaultRestDay,
     workdaysPerWeek: 7 - defaultRestDays.length,
+    taxReservePercent:
+      typeof input.settings?.taxReservePercent === 'number' &&
+      Number.isFinite(input.settings.taxReservePercent) &&
+      input.settings.taxReservePercent >= 0 &&
+      input.settings.taxReservePercent <= 50
+        ? Math.round(input.settings.taxReservePercent * 10) / 10
+        : 0,
+    countExpensesAgainstFloor: Boolean(input.settings?.countExpensesAgainstFloor),
   };
 
   const days =
@@ -98,6 +106,28 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
       dayTargetOverrides[dateKey] = amount;
     }
   }
+  const milestones: SavingsMilestone[] = Array.isArray(input.milestones)
+    ? input.milestones
+        .filter(
+          (m): m is SavingsMilestone =>
+            Boolean(m) &&
+            typeof m.id === 'string' &&
+            typeof m.title === 'string' &&
+            m.title.trim().length > 0 &&
+            typeof m.targetAmount === 'number' &&
+            Number.isFinite(m.targetAmount) &&
+            m.targetAmount > 0
+        )
+        .map((m) => ({
+          id: m.id,
+          title: m.title.trim().slice(0, 60),
+          targetAmount: Math.round(m.targetAmount * 100) / 100,
+          scope: m.scope === 'all_time' ? ('all_time' as const) : ('month' as const),
+          source: m.source === 'surplus' ? ('surplus' as const) : ('earned' as const),
+          createdAt: typeof m.createdAt === 'string' ? m.createdAt : new Date().toISOString(),
+        }))
+        .slice(0, 12)
+    : [];
   // Automatically purge any legacy demo/sample data saved from earlier versions
   if ((input as { isSampleData?: boolean }).isSampleData === true) {
     return createInitialAppData({
@@ -134,6 +164,7 @@ export function normalizeAppData(input: Partial<AppData> | null | undefined): Ap
     excusedDates,
     dismissedCheckInDate:
       typeof input.dismissedCheckInDate === 'string' ? input.dismissedCheckInDate : undefined,
+    milestones,
   };
 }
 

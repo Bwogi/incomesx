@@ -8,12 +8,13 @@ import {
   WEEKDAY_NAMES_SHORT,
 } from '../../lib/dates';
 import { buildWeekReportCsv, buildWeekTextSummary, triggerDownload } from '../../lib/export';
-import { computeSourceBreakdown } from '../../lib/calculator';
+import { computeSourceBreakdown, getTaxReservePercent } from '../../lib/calculator';
 import { KpiCard } from '../ui/KpiCard';
 import { ProgressRing } from '../ui/ProgressRing';
 import { ReportHeader } from '../ui/ReportHeader';
 import { StatusBadge } from '../ui/StatusBadge';
 import { SourceBreakdownCard } from './SourceBreakdownCard';
+import { TakeHomeSummaryCard } from './TakeHomeSummaryCard';
 import { WeeklyBarChart } from './WeeklyBarChart';
 
 interface WeeklyReportProps {
@@ -189,6 +190,18 @@ export function WeeklyReport({
         dailyMinimum={dailyMinimum}
         currency={cur}
         onEditDay={onEditDay}
+      />
+
+      <TakeHomeSummaryCard
+        periodLabel={formatWeekRange(weekSummary.weekStartKey)}
+        currency={cur}
+        grossEarned={weekSummary.totalGrossEarned}
+        totalExpenses={weekSummary.totalExpenses}
+        netTakeHome={weekSummary.totalNetTakeHome}
+        taxReservePercent={getTaxReservePercent(data.settings)}
+        estimatedTaxReserve={weekSummary.estimatedTaxReserve}
+        afterTaxTakeHome={weekSummary.afterTaxTakeHome}
+        countExpensesAgainstFloor={data.settings.countExpensesAgainstFloor}
       />
 
       <SourceBreakdownCard

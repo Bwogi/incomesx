@@ -24,7 +24,7 @@ import type { AppData, AppSettings, Weekday } from '../../types';
 import type { SyncStatus } from '../../hooks/useAuthSync';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { AuthUser } from '../../lib/api';
-import { getDefaultRestDays } from '../../lib/calculator';
+import { getDefaultRestDays, getTaxReservePercent } from '../../lib/calculator';
 import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
 import { exportBackupJson } from '../../lib/export';
 import { normalizeAppData } from '../../lib/storage';
@@ -77,6 +77,12 @@ export function SettingsView({
   const [weekStartsOn, setWeekStartsOn] = useState<0 | 1>(data.settings.weekStartsOn);
   const [currencySymbol, setCurrencySymbol] = useState(data.settings.currencySymbol);
   const [userName, setUserName] = useState(data.settings.userName ?? '');
+  const [taxReservePercent, setTaxReservePercent] = useState<number>(() =>
+    getTaxReservePercent(data.settings)
+  );
+  const [countExpensesAgainstFloor, setCountExpensesAgainstFloor] = useState<boolean>(
+    Boolean(data.settings.countExpensesAgainstFloor)
+  );
   const [savedNotice, setSavedNotice] = useState(false);
   const [importStatus, setImportStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -96,12 +102,16 @@ export function SettingsView({
     setWeekStartsOn(data.settings.weekStartsOn);
     setCurrencySymbol(data.settings.currencySymbol);
     setUserName(data.settings.userName ?? '');
+    setTaxReservePercent(getTaxReservePercent(data.settings));
+    setCountExpensesAgainstFloor(Boolean(data.settings.countExpensesAgainstFloor));
   }, [
     data.settings.dailyMinimum,
     restDaysKey,
     data.settings.weekStartsOn,
     data.settings.currencySymbol,
     data.settings.userName,
+    data.settings.taxReservePercent,
+    data.settings.countExpensesAgainstFloor,
   ]);
 
   const workdays = 7 - defaultRestDays.length;
@@ -131,6 +141,8 @@ export function SettingsView({
       currencySymbol: currencySymbol.trim() || '$',
       userName: userName.trim(),
       onboardingCompleted: true,
+      taxReservePercent,
+      countExpensesAgainstFloor,
     });
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 2500);
@@ -663,6 +675,65 @@ export function SettingsView({
                 aria-label="Custom currency symbol"
                 className="h-[38px] w-16 rounded-full border border-slate-200/90 bg-[#F5F7FA] px-2.5 text-center text-base font-bold text-[#161B2E] outline-none focus:border-[#1E2438] focus:bg-white dark:focus:bg-[#242C42] sm:text-sm dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB]"
               />
+            </div>
+          </div>
+
+          {/* Optional Tax Set-Aside & Net Floor Rule */}
+          <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-[#F8F9FC] p-4 dark:border-[#262E43] dark:bg-[#131826]">
+            <div>
+              <span className="block text-xs font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                Estimated Tax Set-Aside (optional)
+              </span>
+              <p className="mt-0.5 text-xs text-[#64708A] dark:text-[#8E9AB2]">
+                Great for Uber, delivery, or 1099 freelance work. Shows how much to set aside on
+                Weekly &amp; Monthly reports.
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {[0, 15, 20, 25, 30].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => setTaxReservePercent(pct)}
+                    className={`h-9 rounded-full border px-3.5 text-xs font-bold tabular-nums transition ${
+                      taxReservePercent === pct
+                        ? 'border-[#1E2438] bg-[#1E2438] text-white dark:border-[#8CE3CB] dark:bg-[#8CE3CB] dark:text-[#141926]'
+                        : 'border-slate-200/80 bg-white text-[#39455E] hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#CBD5E1] dark:hover:bg-[#29324A]'
+                    }`}
+                  >
+                    {pct === 0 ? 'Off' : `${pct}%`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-slate-200/70 pt-3.5 dark:border-[#242B40]">
+              <div>
+                <p className="text-xs font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                  Measure daily floor on Net take-home
+                </p>
+                <p className="text-[11px] text-[#64708A] dark:text-[#8E9AB2]">
+                  When on, gas/fees deducted on a shift must be made up to hit your daily minimum.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={countExpensesAgainstFloor}
+                onClick={() => setCountExpensesAgainstFloor((prev) => !prev)}
+                className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                  countExpensesAgainstFloor
+                    ? 'bg-[#1B7A7E] dark:bg-[#8CE3CB]'
+                    : 'bg-slate-300 dark:bg-[#2C354D]'
+                }`}
+              >
+                <span
+                  className={`block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                    countExpensesAgainstFloor
+                      ? 'translate-x-5.5 dark:bg-[#141926]'
+                      : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
             </div>
           </div>
 

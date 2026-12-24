@@ -7,7 +7,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { AllTimeSummary, AppData, MonthSummary } from '../../types';
-import { computeSourceBreakdown } from '../../lib/calculator';
+import { computeSourceBreakdown, getTaxReservePercent } from '../../lib/calculator';
 import {
   formatCurrency,
   formatShortDate,
@@ -21,6 +21,7 @@ import { ReportHeader } from '../ui/ReportHeader';
 import { AllTimeBalanceCard } from './AllTimeBalanceCard';
 import { MonthlyCalendarGrid } from './MonthlyCalendarGrid';
 import { SourceBreakdownCard } from './SourceBreakdownCard';
+import { TakeHomeSummaryCard } from './TakeHomeSummaryCard';
 
 interface MonthlyReportProps {
   data: AppData;
@@ -182,6 +183,18 @@ export function MonthlyReport({
       </section>
 
       <AllTimeBalanceCard summary={allTimeSummary} currency={cur} />
+
+      <TakeHomeSummaryCard
+        periodLabel={monthSummary.label}
+        currency={cur}
+        grossEarned={monthSummary.totalGrossEarned}
+        totalExpenses={monthSummary.totalExpenses}
+        netTakeHome={monthSummary.totalNetTakeHome}
+        taxReservePercent={getTaxReservePercent(data.settings)}
+        estimatedTaxReserve={monthSummary.estimatedTaxReserve}
+        afterTaxTakeHome={monthSummary.afterTaxTakeHome}
+        countExpensesAgainstFloor={data.settings.countExpensesAgainstFloor}
+      />
 
       <MonthlyCalendarGrid
         monthSummary={monthSummary}

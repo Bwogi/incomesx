@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CalendarDays, Plus, X } from 'lucide-react';
+import { CalendarDays, Fuel, Plus, X } from 'lucide-react';
 import type { AppSettings, DaySummary } from '../../types';
 import { formatCurrency, formatLongDate } from '../../lib/dates';
 
@@ -9,7 +9,7 @@ interface LogIncomeModalProps {
   daySummary: DaySummary;
   settings: AppSettings;
   onClose: () => void;
-  onAddEntry: (dateKey: string, amount: number, note: string) => void;
+  onAddEntry: (dateKey: string, amount: number, note: string, expense?: number) => void;
 }
 
 const SOURCE_CHIPS = [
@@ -30,6 +30,8 @@ export function LogIncomeModal({
   onAddEntry,
 }: LogIncomeModalProps) {
   const [amountInput, setAmountInput] = useState('');
+  const [showExpense, setShowExpense] = useState(false);
+  const [expenseInput, setExpenseInput] = useState('');
   const [noteInput, setNoteInput] = useState('');
   const [selectedSource, setSelectedSource] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -44,10 +46,20 @@ export function LogIncomeModal({
       : Math.max(0, Math.round((daySummary.target - daySummary.earned) * 100) / 100);
   const halfShiftPreset = Math.round((dailyMinimum * 0.5) / 5) * 5;
 
+  const parsedAmount = Number.parseFloat(amountInput);
+  const parsedExpense = showExpense ? Number.parseFloat(expenseInput) : 0;
+  const validExpense = Number.isFinite(parsedExpense) && parsedExpense > 0 ? parsedExpense : 0;
+  const liveNet =
+    Number.isFinite(parsedAmount) && parsedAmount > 0
+      ? Math.round((parsedAmount - validExpense) * 100) / 100
+      : null;
+
   // Reset form ONLY when the modal opens or target date changes (never on parent re-renders)
   useEffect(() => {
     if (!isOpen) return;
     setAmountInput('');
+    setShowExpense(false);
+    setExpenseInput('');
     setNoteInput('');
     setSelectedSource('');
     setErrorMsg('');
@@ -84,13 +96,18 @@ export function LogIncomeModal({
       amountRef.current?.focus();
       return;
     }
-    onAddEntry(dateKey, parsed, resolveNote('Income entry'));
+    onAddEntry(dateKey, parsed, resolveNote('Income entry'), validExpense);
     onClose();
   }
 
   function handleQuickAdd(amount: number, label: string) {
     if (amount <= 0) return;
-    onAddEntry(dateKey, amount, selectedSource ? `${selectedSource} — ${label}` : label);
+    onAddEntry(
+      dateKey,
+      amount,
+      selectedSource ? `${selectedSource} — ${label}` : label,
+      validExpense
+    );
     onClose();
   }
 
@@ -214,6 +231,81 @@ export function LogIncomeModal({
                 );
               })}
             </div>
+          </div>
+
+          {/* Optional Shift Expense (Gas / Tolls / Fees) */}
+          <div>
+            {!showExpense ? (
+              <button
+                type="button"
+                onClick={() => setShowExpense(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F7FA] px-3 py-1.5 text-xs font-semibold text-[#54607A] transition hover:bg-[#E7EBF2] hover:text-[#161B2E] dark:bg-[#1F2537] dark:text-[#98A4BC] dark:hover:bg-[#29324A] dark:hover:text-[#F2F5FA]"
+              >
+                <Fuel className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                <span>+ Deduct gas, tolls, or fees (optional)</span>
+              </button>
+            ) : (
+              <div className="rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3 dark:border-amber-500/25 dark:bg-amber-500/8">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="modal-shift-expense"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200"
+                  >
+                    <Fuel className="h-3.5 w-3.5" />
+                    Shift expenses (gas / tolls / fees)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExpense(false);
+                      setExpenseInput('');
+                    }}
+                    className="text-[11px] font-semibold text-[#64708A] hover:text-[#161B2E] dark:text-[#98A4BC] dark:hover:text-white"
+                  >
+                    Hide
+                  </button>
+                </div>
+
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-bold text-[#7B879E]">
+                      -{cur}
+                    </span>
+                    <input
+                      id="modal-shift-expense"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      value={expenseInput}
+                      onChange={(e) => setExpenseInput(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-amber-200 bg-white pl-9 pr-3 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] sm:text-sm dark:border-[#343E57] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
+                    />
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    {[10, 20, 35].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setExpenseInput(String(preset))}
+                        className="h-10 rounded-xl border border-amber-200/90 bg-white px-2.5 text-xs font-bold text-amber-800 tabular-nums transition hover:bg-amber-100/70 dark:border-amber-500/30 dark:bg-[#171C2B] dark:text-amber-300 dark:hover:bg-[#242C42]"
+                      >
+                        {cur}
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {liveNet !== null && validExpense > 0 && (
+                  <p className="mt-2 flex items-center justify-between text-xs font-semibold text-[#11684E] tabular-nums dark:text-[#8CE3CB]">
+                    <span>Real net take-home for this shift</span>
+                    <span>{formatCurrency(liveNet, cur)}</span>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Optional Note */}

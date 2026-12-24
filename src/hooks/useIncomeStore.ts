@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AppData, AppSettings } from '../types';
+import type { AppData, AppSettings, MilestoneScope, MilestoneSource } from '../types';
 import { createInitialAppData, getRestDaysForWeek, normalizeRestDays, roundMoney } from '../lib/calculator';
 import { generateId, loadAppData, saveAppData } from '../lib/storage';
 
@@ -61,9 +61,11 @@ export function useIncomeStore(todayKey: string) {
   const hasAnyData = Object.values(data.days).some((d) => d.entries.length > 0);
 
   const addEntry = useCallback(
-    (dateKey: string, amount: number, note: string) => {
+    (dateKey: string, amount: number, note: string, expense = 0) => {
       const cleanAmount = roundMoney(amount);
       if (cleanAmount <= 0) return;
+      const cleanExpense =
+        Number.isFinite(expense) && expense > 0 ? roundMoney(expense) : undefined;
 
       mutateWithUndo(
         (prev) => {
@@ -80,6 +82,7 @@ export function useIncomeStore(todayKey: string) {
                   {
                     id: generateId(),
                     amount: cleanAmount,
+                    ...(cleanExpense ? { expense: cleanExpense } : {}),
                     note,
                     createdAt: new Date().toISOString(),
                   },
@@ -88,23 +91,34 @@ export function useIncomeStore(todayKey: string) {
             },
           };
         },
-        `Added ${data.settings.currencySymbol}${cleanAmount.toLocaleString('en-US')}`
+        cleanExpense
+          ? `Added ${data.settings.currencySymbol}${cleanAmount.toLocaleString('en-US')} (-${data.settings.currencySymbol}${cleanExpense.toLocaleString('en-US')} exp)`
+          : `Added ${data.settings.currencySymbol}${cleanAmount.toLocaleString('en-US')}`
       );
     },
     [mutateWithUndo, data.settings.currencySymbol]
   );
 
   const updateEntry = useCallback(
-    (dateKey: string, entryId: string, amount: number, note: string) => {
+    (dateKey: string, entryId: string, amount: number, note: string, expense = 0) => {
       const cleanAmount = roundMoney(amount);
       if (cleanAmount <= 0) return;
+      const cleanExpense =
+        Number.isFinite(expense) && expense > 0 ? roundMoney(expense) : undefined;
 
       mutateWithUndo(
         (prev) => {
           const existing = prev.days[dateKey]?.entries ?? [];
-          const nextEntries = existing.map((entry) =>
-            entry.id === entryId ? { ...entry, amount: cleanAmount, note } : entry
-          );
+          const nextEntries = existing.map((entry) => {
+            if (entry.id !== entryId) return entry;
+            const next = { ...entry, amount: cleanAmount, note };
+            if (cleanExpense) {
+              next.expense = cleanExpense;
+            } else {
+              delete next.expense;
+            }
+            return next;
+          });
           return {
             ...prev,
             days: {
@@ -352,6 +366,73 @@ export function useIncomeStore(todayKey: string) {
     showToast('All logged data cleared', false);
   }, [showToast]);
 
+  const addMilestone = useCallback(
+    (title: string, targetAmount: number, scope: MilestoneScope, source: MilestoneSource) => {
+      const cleanTitle = title.trim().slice(0, 60);
+      const cleanTarget = roundMoney(targetAmount);
+      if (!cleanTitle || cleanTarget <= 0) return;
+
+      mutateWithUndo(
+        (prev) => ({
+          ...prev,
+          milestones: [
+            ...(prev.milestones ?? []),
+            {
+              id: generateId(),
+              title: cleanTitle,
+              targetAmount: cleanTarget,
+              scope,
+              source,
+              createdAt: new Date().toISOString(),
+            },
+          ].slice(0, 12),
+        }),
+        `Added goal: ${cleanTitle}`
+      );
+    },
+    [mutateWithUndo]
+  );
+
+  const updateMilestone = useCallback(
+    (
+      milestoneId: string,
+      title: string,
+      targetAmount: number,
+      scope: MilestoneScope,
+      source: MilestoneSource
+    ) => {
+      const cleanTitle = title.trim().slice(0, 60);
+      const cleanTarget = roundMoney(targetAmount);
+      if (!cleanTitle || cleanTarget <= 0) return;
+
+      mutateWithUndo(
+        (prev) => ({
+          ...prev,
+          milestones: (prev.milestones ?? []).map((m) =>
+            m.id === milestoneId
+              ? { ...m, title: cleanTitle, targetAmount: cleanTarget, scope, source }
+              : m
+          ),
+        }),
+        `Updated goal: ${cleanTitle}`
+      );
+    },
+    [mutateWithUndo]
+  );
+
+  const deleteMilestone = useCallback(
+    (milestoneId: string) => {
+      mutateWithUndo(
+        (prev) => ({
+          ...prev,
+          milestones: (prev.milestones ?? []).filter((m) => m.id !== milestoneId),
+        }),
+        'Goal removed'
+      );
+    },
+    [mutateWithUndo]
+  );
+
   return {
     data,
     hasAnyData,
@@ -362,6 +443,9 @@ export function useIncomeStore(todayKey: string) {
     addEntry,
     updateEntry,
     deleteEntry,
+    addMilestone,
+    updateMilestone,
+    deleteMilestone,
     setWeekRestDay,
     toggleExcusedDay,
     dismissCheckIn,

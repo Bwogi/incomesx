@@ -3,8 +3,10 @@ import type {
   AppData,
   AppSettings,
   DaySummary,
+  IncomeEntry,
   MonthSummary,
   MonthWeekSlice,
+  SavingsMilestone,
   SourceBreakdownItem,
   Weekday,
   WeekSummary,
@@ -29,7 +31,21 @@ export const DEFAULT_SETTINGS: AppSettings = {
   currencySymbol: '$',
   userName: '',
   onboardingCompleted: false,
+  taxReservePercent: 0,
+  countExpensesAgainstFloor: false,
 };
+
+export function getEntryExpense(entry: IncomeEntry): number {
+  return typeof entry.expense === 'number' && Number.isFinite(entry.expense) && entry.expense > 0
+    ? roundMoney(entry.expense)
+    : 0;
+}
+
+export function getTaxReservePercent(settings: AppSettings): number {
+  const raw = settings.taxReservePercent;
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) return 0;
+  return Math.min(50, Math.round(raw * 10) / 10);
+}
 
 export function normalizeRestDays(
   restDays?: Weekday[],
@@ -79,6 +95,7 @@ export function createInitialAppData(settings: Partial<AppSettings> = {}): AppDa
     targetHistory: [],
     dayTargetOverrides: {},
     excusedDates: [],
+    milestones: [],
   };
 }
 
@@ -211,7 +228,12 @@ export function computeDaySummary(
   const isFuture = dateKey > todayKey;
 
   const entries = data.days[dateKey]?.entries ?? [];
-  const earned = roundMoney(entries.reduce((sum, e) => sum + e.amount, 0));
+  const grossEarned = roundMoney(entries.reduce((sum, e) => sum + e.amount, 0));
+  const totalExpenses = roundMoney(entries.reduce((sum, e) => sum + getEntryExpense(e), 0));
+  const netTakeHome = roundMoney(grossEarned - totalExpenses);
+  const earned = data.settings.countExpensesAgainstFloor
+    ? roundMoney(Math.max(0, netTakeHome))
+    : grossEarned;
   const target = isRestDay || isExcusedDay ? 0 : getDailyMinimumForDate(dateKey, data);
 
   if (isRestDay) {
@@ -226,6 +248,9 @@ export function computeDaySummary(
       isFuture,
       target: 0,
       earned,
+      grossEarned,
+      totalExpenses,
+      netTakeHome,
       entries,
       shortfall: 0,
       todayRemaining: 0,
@@ -247,6 +272,9 @@ export function computeDaySummary(
       isFuture,
       target: 0,
       earned,
+      grossEarned,
+      totalExpenses,
+      netTakeHome,
       entries,
       shortfall: 0,
       todayRemaining: 0,
@@ -269,6 +297,9 @@ export function computeDaySummary(
       isFuture,
       target,
       earned,
+      grossEarned,
+      totalExpenses,
+      netTakeHome,
       entries,
       shortfall: 0,
       todayRemaining: 0,
@@ -291,6 +322,9 @@ export function computeDaySummary(
       isFuture: false,
       target,
       earned,
+      grossEarned,
+      totalExpenses,
+      netTakeHome,
       entries,
       shortfall,
       todayRemaining: 0,
@@ -313,6 +347,9 @@ export function computeDaySummary(
       isFuture: false,
       target,
       earned,
+      grossEarned,
+      totalExpenses,
+      netTakeHome,
       entries,
       shortfall: 0,
       todayRemaining,
@@ -334,6 +371,9 @@ export function computeDaySummary(
     isFuture: true,
     target,
     earned,
+    grossEarned,
+    totalExpenses,
+    netTakeHome,
     entries,
     shortfall: 0,
     todayRemaining: 0,
@@ -357,6 +397,13 @@ export function computeWeekSummary(
   const workdays = days.filter((d) => !d.isRestDay && !d.isExcusedDay);
   const weeklyTarget = roundMoney(workdays.reduce((s, d) => s + d.target, 0));
   const totalEarned = roundMoney(days.reduce((s, d) => s + d.earned, 0));
+  const totalGrossEarned = roundMoney(days.reduce((s, d) => s + d.grossEarned, 0));
+  const totalExpenses = roundMoney(days.reduce((s, d) => s + d.totalExpenses, 0));
+  const totalNetTakeHome = roundMoney(days.reduce((s, d) => s + d.netTakeHome, 0));
+  const taxRate = getTaxReservePercent(data.settings);
+  const estimatedTaxReserve =
+    taxRate > 0 ? roundMoney(Math.max(0, totalNetTakeHome) * (taxRate / 100)) : 0;
+  const afterTaxTakeHome = roundMoney(Math.max(0, totalNetTakeHome - estimatedTaxReserve));
 
   const elapsedWorkdaysPast = workdays.filter((d) => d.isPast);
   const elapsedTarget = roundMoney(elapsedWorkdaysPast.reduce((s, d) => s + d.target, 0));
@@ -396,6 +443,11 @@ export function computeWeekSummary(
     elapsedTarget,
     targetIncludingToday,
     totalEarned,
+    totalGrossEarned,
+    totalExpenses,
+    totalNetTakeHome,
+    estimatedTaxReserve,
+    afterTaxTakeHome,
     grossShortfall,
     grossShortfallWithToday,
     todayRemaining,
@@ -426,6 +478,13 @@ export function computeMonthSummary(
   const restDaysTotal = days.length - workdays.length;
   const monthlyTarget = roundMoney(workdays.reduce((s, d) => s + d.target, 0));
   const totalEarned = roundMoney(days.reduce((s, d) => s + d.earned, 0));
+  const totalGrossEarned = roundMoney(days.reduce((s, d) => s + d.grossEarned, 0));
+  const totalExpenses = roundMoney(days.reduce((s, d) => s + d.totalExpenses, 0));
+  const totalNetTakeHome = roundMoney(days.reduce((s, d) => s + d.netTakeHome, 0));
+  const taxRate = getTaxReservePercent(data.settings);
+  const estimatedTaxReserve =
+    taxRate > 0 ? roundMoney(Math.max(0, totalNetTakeHome) * (taxRate / 100)) : 0;
+  const afterTaxTakeHome = roundMoney(Math.max(0, totalNetTakeHome - estimatedTaxReserve));
 
   const elapsedClosedWorkdays = workdays.filter((d) => d.isPast || d.status === 'hit');
   const elapsedTarget = roundMoney(elapsedClosedWorkdays.reduce((s, d) => s + d.target, 0));
@@ -504,6 +563,11 @@ export function computeMonthSummary(
     monthlyTarget,
     elapsedTarget,
     totalEarned,
+    totalGrossEarned,
+    totalExpenses,
+    totalNetTakeHome,
+    estimatedTaxReserve,
+    afterTaxTakeHome,
     grossShortfall,
     grossShortfallWithToday,
     todayRemaining,
@@ -646,6 +710,9 @@ export function computeAllTimeSummary(data: AppData, todayKey: string): AllTimeS
       firstLoggedDate: null,
       totalDaysTracked: 0,
       totalEarned: 0,
+      totalGrossEarned: 0,
+      totalExpenses: 0,
+      totalNetTakeHome: 0,
       grossShortfall: 0,
       totalSurplus: 0,
       cumulativeNetBalance: 0,
@@ -657,6 +724,9 @@ export function computeAllTimeSummary(data: AppData, todayKey: string): AllTimeS
   const firstLoggedDate = loggedDates[0];
   let totalDaysTracked = 0;
   let totalEarned = 0;
+  let totalGrossEarned = 0;
+  let totalExpenses = 0;
+  let totalNetTakeHome = 0;
   let grossShortfall = 0;
   let totalSurplus = 0;
   let daysHit = 0;
@@ -667,6 +737,9 @@ export function computeAllTimeSummary(data: AppData, todayKey: string): AllTimeS
     const day = computeDaySummary(cursor, data, todayKey);
     totalDaysTracked++;
     totalEarned = roundMoney(totalEarned + day.earned);
+    totalGrossEarned = roundMoney(totalGrossEarned + day.grossEarned);
+    totalExpenses = roundMoney(totalExpenses + day.totalExpenses);
+    totalNetTakeHome = roundMoney(totalNetTakeHome + day.netTakeHome);
     grossShortfall = roundMoney(grossShortfall + day.shortfall);
     totalSurplus = roundMoney(totalSurplus + day.surplus);
     if (day.status === 'hit') daysHit++;
@@ -678,10 +751,49 @@ export function computeAllTimeSummary(data: AppData, todayKey: string): AllTimeS
     firstLoggedDate,
     totalDaysTracked,
     totalEarned,
+    totalGrossEarned,
+    totalExpenses,
+    totalNetTakeHome,
     grossShortfall,
     totalSurplus,
     cumulativeNetBalance: roundMoney(totalSurplus - grossShortfall),
     daysHit,
     daysShortfall,
+  };
+}
+
+export interface MilestoneProgress {
+  milestone: SavingsMilestone;
+  currentAmount: number;
+  remainingAmount: number;
+  percent: number;
+  completed: boolean;
+}
+
+export function computeMilestoneProgress(
+  milestone: SavingsMilestone,
+  monthSummary: MonthSummary,
+  allTimeSummary: AllTimeSummary
+): MilestoneProgress {
+  const rawPool =
+    milestone.scope === 'month'
+      ? milestone.source === 'surplus'
+        ? monthSummary.totalSurplus
+        : monthSummary.totalNetTakeHome
+      : milestone.source === 'surplus'
+        ? allTimeSummary.totalSurplus
+        : allTimeSummary.totalNetTakeHome;
+
+  const currentAmount = roundMoney(Math.max(0, rawPool));
+  const target = Math.max(0.01, milestone.targetAmount);
+  const remainingAmount = roundMoney(Math.max(0, target - currentAmount));
+  const percent = Math.min(100, Math.round((currentAmount / target) * 100));
+
+  return {
+    milestone,
+    currentAmount,
+    remainingAmount,
+    percent,
+    completed: currentAmount >= target,
   };
 }

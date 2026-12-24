@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeAllTimeSummary,
   computeDaySummary,
+  computeMilestoneProgress,
   computeMonthSummary,
   computeSourceBreakdown,
   computeWeekSummary,
@@ -9,9 +10,16 @@ import {
   createInitialAppData,
   getYesterdayCheckIn,
 } from './calculator';
+import { normalizeAppData } from './storage';
 import type { AppData } from '../types';
 
-function addIncome(data: AppData, date: string, amount: number, note = 'Test'): AppData {
+function addIncome(
+  data: AppData,
+  date: string,
+  amount: number,
+  note = 'Test',
+  expense = 0
+): AppData {
   const existing = data.days[date]?.entries ?? [];
   return {
     ...data,
@@ -21,7 +29,13 @@ function addIncome(data: AppData, date: string, amount: number, note = 'Test'): 
         date,
         entries: [
           ...existing,
-          { id: `${date}-${existing.length}`, amount, note, createdAt: `${date}T12:00:00` },
+          {
+            id: `${date}-${existing.length}`,
+            amount,
+            ...(expense > 0 ? { expense } : {}),
+            note,
+            createdAt: `${date}T12:00:00`,
+          },
         ],
       },
     },
@@ -284,5 +298,86 @@ describe('more2day calculator', () => {
     const week = computeWeekSummary('2026-12-21', data, '2026-12-22');
     expect(week.weeklyTarget).toBe(1800);
     expect(week.grossShortfall).toBe(250);
+  });
+
+  it('tracks shift expenses, net take-home, and estimated tax reserve accurately', () => {
+    let data = createInitialAppData({
+      dailyMinimum: 300,
+      taxReservePercent: 20,
+      countExpensesAgainstFloor: false,
+    });
+    // Mon Dec 7: $300 gross with $30 gas -> $270 net. Gross-floor mode still counts Mon as hit!
+    data = addIncome(data, '2026-12-07', 300, 'Uber / Lyft', 30);
+    // Tue Dec 8: $350 gross with $20 tolls -> $330 net.
+    data = addIncome(data, '2026-12-08', 350, 'Delivery', 20);
+
+    const mon = computeDaySummary('2026-12-07', data, '2026-12-09');
+    expect(mon.grossEarned).toBe(300);
+    expect(mon.totalExpenses).toBe(30);
+    expect(mon.netTakeHome).toBe(270);
+    expect(mon.status).toBe('hit');
+
+    const week = computeWeekSummary('2026-12-07', data, '2026-12-09');
+    expect(week.totalGrossEarned).toBe(650);
+    expect(week.totalExpenses).toBe(50);
+    expect(week.totalNetTakeHome).toBe(600);
+    expect(week.estimatedTaxReserve).toBe(120); // 20% of $600 net
+    expect(week.afterTaxTakeHome).toBe(480);
+  });
+
+  it('measures daily floor and shortfalls on Net take-home when countExpensesAgainstFloor is enabled', () => {
+    let data = createInitialAppData({
+      dailyMinimum: 300,
+      countExpensesAgainstFloor: true,
+    });
+    // Mon Dec 7: $300 gross - $40 gas = $260 net -> $40 shortfall under $300 net floor
+    data = addIncome(data, '2026-12-07', 300, 'Uber / Lyft', 40);
+
+    const mon = computeDaySummary('2026-12-07', data, '2026-12-08');
+    expect(mon.earned).toBe(260);
+    expect(mon.shortfall).toBe(40);
+    expect(mon.status).toBe('shortfall');
+  });
+
+  it('computes milestone progress for monthly take-home and all-time surplus goals and normalizes cleanly', () => {
+    let data = createInitialAppData({ dailyMinimum: 300 });
+    data = addIncome(data, '2026-12-07', 450, 'Day Job + Gig', 50); // $400 net, $150 gross surplus
+    data = addIncome(data, '2026-12-08', 400, 'Day Job + Gig', 0); // $400 net, $100 gross surplus
+    data.milestones = [
+      {
+        id: 'm1',
+        title: 'Rent',
+        targetAmount: 1000,
+        scope: 'month',
+        source: 'earned',
+        createdAt: '2026-12-01T00:00:00Z',
+      },
+      {
+        id: 'm2',
+        title: 'Emergency Fund',
+        targetAmount: 200,
+        scope: 'all_time',
+        source: 'surplus',
+        createdAt: '2026-12-01T00:00:00Z',
+      },
+    ];
+
+    const normalized = normalizeAppData(data);
+    expect(normalized.milestones).toHaveLength(2);
+
+    const month = computeMonthSummary(2026, 11, normalized, '2026-12-09');
+    const allTime = computeAllTimeSummary(normalized, '2026-12-09');
+
+    const rentProgress = computeMilestoneProgress(normalized.milestones![0], month, allTime);
+    expect(rentProgress.currentAmount).toBe(800); // $400 + $400 net take-home
+    expect(rentProgress.remainingAmount).toBe(200);
+    expect(rentProgress.percent).toBe(80);
+    expect(rentProgress.completed).toBe(false);
+
+    const efProgress = computeMilestoneProgress(normalized.milestones![1], month, allTime);
+    expect(efProgress.currentAmount).toBe(250); // $150 + $100 surplus
+    expect(efProgress.remainingAmount).toBe(0);
+    expect(efProgress.percent).toBe(100);
+    expect(efProgress.completed).toBe(true);
   });
 });

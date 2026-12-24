@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Banknote, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Banknote, Check, Fuel, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { DaySummary, IncomeEntry, WeekSummary } from '../../types';
+import { getEntryExpense, roundMoney } from '../../lib/calculator';
 import { formatCurrency, formatLongDate } from '../../lib/dates';
 import { ProgressRing } from '../ui/ProgressRing';
 
@@ -10,7 +11,13 @@ interface EntriesListCardProps {
   selectedDay: DaySummary;
   weekSummary: WeekSummary;
   onOpenLogModal: () => void;
-  onUpdateEntry: (dateKey: string, entryId: string, amount: number, note: string) => void;
+  onUpdateEntry: (
+    dateKey: string,
+    entryId: string,
+    amount: number,
+    note: string,
+    expense?: number
+  ) => void;
   onDeleteEntry: (dateKey: string, entryId: string) => void;
 }
 
@@ -25,6 +32,7 @@ export function EntriesListCard({
 }: EntriesListCardProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editAmount, setEditAmount] = useState('');
+  const [editExpense, setEditExpense] = useState('');
   const [editNote, setEditNote] = useState('');
 
   const workdaysHitPct =
@@ -35,13 +43,17 @@ export function EntriesListCard({
   function startEdit(entry: IncomeEntry) {
     setEditingId(entry.id);
     setEditAmount(String(entry.amount));
+    const exp = getEntryExpense(entry);
+    setEditExpense(exp > 0 ? String(exp) : '');
     setEditNote(entry.note);
   }
 
   function saveEdit(entryId: string) {
     const parsed = Number.parseFloat(editAmount);
     if (!Number.isFinite(parsed) || parsed <= 0) return;
-    onUpdateEntry(selectedDate, entryId, parsed, editNote.trim());
+    const parsedExp = Number.parseFloat(editExpense);
+    const cleanExp = Number.isFinite(parsedExp) && parsedExp > 0 ? parsedExp : 0;
+    onUpdateEntry(selectedDate, entryId, parsed, editNote.trim(), cleanExp);
     setEditingId(null);
   }
 
@@ -55,7 +67,10 @@ export function EntriesListCard({
             </h2>
             <p className="mt-0.5 text-xs text-[#64708A] dark:text-[#8E9AB2]">
               {formatLongDate(selectedDate).split(',')[0]} ·{' '}
-              {formatCurrency(selectedDay.earned, currency)} total
+              {formatCurrency(selectedDay.grossEarned, currency)} total
+              {selectedDay.totalExpenses > 0
+                ? ` · ${formatCurrency(selectedDay.netTakeHome, currency)} net`
+                : ''}
             </p>
           </div>
           <ProgressRing
@@ -95,8 +110,8 @@ export function EntriesListCard({
                       key={entry.id}
                       className="space-y-2 rounded-2xl border border-[#1E2438]/30 bg-[#F5F7FA] p-3 dark:border-[#8CE3CB]/40 dark:bg-[#1F2537]"
                     >
-                      <div className="flex items-center gap-2">
-                        <div className="relative w-28 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="relative w-24 shrink-0">
                           <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-xs font-bold text-[#7B879E]">
                             {currency}
                           </span>
@@ -111,13 +126,29 @@ export function EntriesListCard({
                             className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-6 pr-2 text-base font-bold text-[#161B2E] tabular-nums outline-none focus:border-[#1E2438] sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
                           />
                         </div>
+                        <div className="relative w-24 shrink-0">
+                          <span className="pointer-events-none absolute inset-y-0 left-2 flex items-center text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                            -{currency}
+                          </span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            inputMode="decimal"
+                            placeholder="Exp"
+                            value={editExpense}
+                            onChange={(e) => setEditExpense(e.target.value)}
+                            aria-label="Edit shift expense"
+                            className="h-9 w-full rounded-xl border border-amber-200 bg-white pl-7 pr-2 text-base font-semibold text-[#161B2E] tabular-nums outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
+                          />
+                        </div>
                         <input
                           type="text"
                           value={editNote}
                           onChange={(e) => setEditNote(e.target.value)}
                           placeholder="Note"
                           aria-label="Edit entry note"
-                          className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
+                          className="h-9 min-w-[120px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-base text-[#161B2E] outline-none placeholder:text-[#8B97AE] focus:border-[#1E2438] sm:text-sm dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:placeholder:text-[#6E7A94] dark:focus:border-[#8CE3CB] dark:focus:bg-[#242C42]"
                         />
                       </div>
                       <div className="flex justify-end gap-1.5">
@@ -142,6 +173,9 @@ export function EntriesListCard({
                   );
                 }
 
+                const exp = getEntryExpense(entry);
+                const entryNet = roundMoney(entry.amount - exp);
+
                 return (
                   <li
                     key={entry.id}
@@ -155,12 +189,20 @@ export function EntriesListCard({
                         <p className="truncate text-sm font-semibold text-[#161B2E] dark:text-[#F2F5FA]">
                           {entry.note || 'Income entry'}
                         </p>
-                        <p className="text-[11px] text-[#64708A] dark:text-[#8E9AB2]">
-                          {new Date(entry.createdAt).toLocaleTimeString([], {
-                            hour: 'numeric',
-                            minute: '2-digit',
-                          })}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#64708A] dark:text-[#8E9AB2]">
+                          <span>
+                            {new Date(entry.createdAt).toLocaleTimeString([], {
+                              hour: 'numeric',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                          {exp > 0 && (
+                            <span className="inline-flex items-center gap-0.5 font-semibold text-amber-700 tabular-nums dark:text-amber-300">
+                              <Fuel className="h-3 w-3" />-{formatCurrency(exp, currency)} ·{' '}
+                              {formatCurrency(entryNet, currency)} net
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
