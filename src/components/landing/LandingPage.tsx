@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
+  BellRing,
   CalendarRange,
+  Check,
+  Crown,
+  Fuel,
   LayoutGrid,
   Moon,
   Settings,
+  Sparkles,
   Sun,
+  Target,
 } from 'lucide-react';
 import type { ThemeMode } from '../../hooks/useTheme';
 import type { AuthUser } from '../../lib/api';
@@ -23,6 +29,7 @@ interface LandingPageProps {
   onToggleTheme: () => void;
   onLaunchApp: (dailyMinimum?: number) => void;
   onOpenAuth: (mode?: 'login' | 'register', preferredDailyMinimum?: number) => void;
+  onOpenProUpgrade: (reason?: string) => void;
   onOpenGuide: () => void;
 }
 
@@ -47,9 +54,11 @@ export function LandingPage({
   onToggleTheme,
   onLaunchApp,
   onOpenAuth,
+  onOpenProUpgrade,
   onOpenGuide,
 }: LandingPageProps) {
   const [selectedDaily, setSelectedDaily] = useState<number>(initialDailyMinimum || 300);
+  const isPro = Boolean(user?.billing?.isPro || user?.isAdmin);
 
   useEffect(() => {
     if (initialDailyMinimum > 0) {
@@ -91,6 +100,17 @@ export function LandingPage({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="hidden h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold text-[#54607A] transition hover:bg-[#F5F7FA] hover:text-[#161B2E] sm:inline-flex dark:text-[#98A4BC] dark:hover:bg-[#1F2537] dark:hover:text-[#F2F5FA]"
+            >
+              <Crown className="h-3.5 w-3.5 text-amber-600 dark:text-[#F7CE76]" />
+              <span>Pro</span>
+            </button>
+
             {!user && (
               <button
                 type="button"
@@ -354,6 +374,161 @@ export function LandingPage({
             </div>
           </div>
         </div>
+
+        {/* Concise New Features Strip */}
+        <section className="mt-10 w-full sm:mt-12">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="surface-card rounded-[22px] border border-slate-200/80 bg-white/90 p-4 dark:border-[#262E43] dark:bg-[#171C2B]/90">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F9E6BE] text-[#8A5300] dark:bg-[#3A3122] dark:text-[#F7CE76]">
+                <Fuel className="h-4 w-4" />
+              </div>
+              <h2 className="mt-2.5 text-sm font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                Net Take-Home &amp; Tax
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#64708A] dark:text-[#8E9AB2]">
+                Deduct gas, tolls, or fees in one tap and auto-estimate your tax set-aside.
+              </p>
+            </div>
+
+            <div className="surface-card rounded-[22px] border border-slate-200/80 bg-white/90 p-4 dark:border-[#262E43] dark:bg-[#171C2B]/90">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#D7E3FA] text-[#2B4380] dark:bg-[#20293E] dark:text-[#93B4FF]">
+                <Target className="h-4 w-4" />
+              </div>
+              <h2 className="mt-2.5 text-sm font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                “Earning For” Goals
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#64708A] dark:text-[#8E9AB2]">
+                Pin Rent, Debt Payoff, or Savings targets and watch every shift fill the bar.
+              </p>
+            </div>
+
+            <div className="surface-card rounded-[22px] border border-slate-200/80 bg-white/90 p-4 dark:border-[#262E43] dark:bg-[#171C2B]/90">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#CCEFEF] text-[#155E63] dark:bg-[#193338] dark:text-[#8CE3CB]">
+                <BellRing className="h-4 w-4" />
+              </div>
+              <h2 className="mt-2.5 text-sm font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                Daily Catch-Up Nudges
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#64708A] dark:text-[#8E9AB2]">
+                Evening alerts and phone calendar reminders whenever a balance remains today.
+              </p>
+            </div>
+
+            <div className="surface-card rounded-[22px] border border-slate-200/80 bg-white/90 p-4 dark:border-[#262E43] dark:bg-[#171C2B]/90">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#DFEEC7] text-[#36522C] dark:bg-[#243222] dark:text-[#A8CFA0]">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <h2 className="mt-2.5 text-sm font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                Insights &amp; Rollover
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#64708A] dark:text-[#8E9AB2]">
+                See your strongest day, top gap-closing gig, and optional weekly shortfall rollover.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Clean Free vs. Pro Pricing Section */}
+        <section id="pricing" className="mt-10 w-full scroll-mt-6 sm:mt-12">
+          <div className="text-center">
+            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+              Free to start. Upgrade only when you want more.
+            </h2>
+            <p className="mt-1 text-xs text-[#64708A] sm:text-sm dark:text-[#8E9AB2]">
+              The core daily tracker stays free forever — try more2day Pro free for 7 days anytime.
+            </p>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {/* Free Plan */}
+            <div className="surface-card flex flex-col justify-between rounded-[24px] border border-slate-200/80 bg-white/95 p-5 sm:p-6 dark:border-[#262E43] dark:bg-[#171C2B]/95">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-extrabold text-[#161B2E] dark:text-[#F2F5FA]">
+                    Free Forever
+                  </span>
+                  <span className="rounded-full bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-bold text-[#54607A] dark:bg-[#1F2537] dark:text-[#98A4BC]">
+                    No card needed
+                  </span>
+                </div>
+                <p className="mt-2 text-3xl font-extrabold tracking-tight tabular-nums">
+                  {formatCurrency(0, currency)}
+                  <span className="text-xs font-semibold text-[#64708A] dark:text-[#8E9AB2]">
+                    {' '}
+                    / forever
+                  </span>
+                </p>
+
+                <ul className="mt-4 space-y-2 text-xs text-[#4C5870] dark:text-[#A0ADC6]">
+                  {[
+                    'Daily floor tracker, flexible days off & unmade balance math',
+                    'Weekly & monthly reports + Plain-English Insights',
+                    'Quick shift expenses, Daily Catch-Up Nudges & Weekly Rollover',
+                    '1 “Earning For” milestone, Shareable Win Card & offline PWA',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onLaunchApp(selectedDaily)}
+                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-slate-300/90 bg-[#F5F7FA] px-5 text-xs font-semibold text-[#161B2E] transition hover:bg-[#E7EBF2] dark:border-[#303A54] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#29324A]"
+              >
+                <span>{hasExistingData ? 'Open My Tracker' : 'Start Free Now'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* Pro Plan */}
+            <div className="surface-card flex flex-col justify-between rounded-[24px] border border-[#1E2438]/20 bg-gradient-to-br from-[#FFFDF7] via-white to-[#E9F8F8]/80 p-5 shadow-md sm:p-6 dark:border-[#2C5B63] dark:from-[#1A2033] dark:via-[#171C2B] dark:to-[#162C33]">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#161B2E] dark:text-[#F2F5FA]">
+                    <Crown className="h-4 w-4 text-amber-600 dark:text-[#F7CE76]" />
+                    more2day Pro
+                  </span>
+                  <span className="rounded-full bg-[#F9E6BE] px-2.5 py-0.5 text-[11px] font-bold text-[#8A5300] dark:bg-[#3A3122] dark:text-[#F7CE76]">
+                    7-Day Free Trial
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
+                  <span className="text-3xl font-extrabold tracking-tight">$39</span>
+                  <span className="text-xs font-semibold text-[#64708A] dark:text-[#8E9AB2]">
+                    /year (save 35%) · or $4.99/mo
+                  </span>
+                </div>
+
+                <ul className="mt-4 space-y-2 text-xs text-[#39455E] dark:text-[#CBD5E1]">
+                  {[
+                    'Everything in Free, plus automatic Multi-Device Cloud Sync',
+                    'Estimated Tax Set-Aside (15%–30%) & Net-Floor daily target mode',
+                    'Unlimited “Earning For” bill & savings milestones (up to 12)',
+                    'Tax-ready CSV report exports & 1-click Stripe billing portal',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#11684E] dark:text-[#8CE3CB]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => (isPro ? onLaunchApp() : onOpenProUpgrade())}
+                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#1E2438] px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              >
+                <Crown className="h-3.5 w-3.5" />
+                <span>{isPro ? 'Open Pro Tracker' : 'Start 7-Day Free Trial'}</span>
+              </button>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Subtle 1-line Footer */}

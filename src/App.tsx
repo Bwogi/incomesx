@@ -446,6 +446,22 @@ export function App() {
     />
   );
 
+  const proModalElement = proModalState.open ? (
+    <Suspense fallback={null}>
+      <ProUpgradeModal
+        isOpen={proModalState.open}
+        reason={proModalState.reason}
+        user={user}
+        onClose={() => setProModalState({ open: false })}
+        onRequireAuth={(chosenPlan) => {
+          setPendingCheckoutPlan(chosenPlan);
+          setProModalState({ open: false });
+          setAuthModalMode('register');
+        }}
+      />
+    </Suspense>
+  ) : null;
+
   if (viewMode === 'guide') {
     return (
       <div className="min-h-screen bg-[#F3F5F8] text-[#161B2E] transition-colors duration-200 dark:bg-[#0D111C] dark:text-[#F2F5FA]">
@@ -486,8 +502,10 @@ export function App() {
           onToggleTheme={toggleTheme}
           onLaunchApp={handleLaunchApp}
           onOpenAuth={handleOpenAuth}
+          onOpenProUpgrade={handleOpenProUpgrade}
           onOpenGuide={handleOpenGuide}
         />
+        {proModalElement}
         {authModalElement}
         <Toast toast={toast} onUndo={undoLastAction} onDismiss={dismissToast} />
       </>
@@ -996,21 +1014,7 @@ export function App() {
       )}
 
       {/* Pro Upgrade Modal */}
-      {proModalState.open && (
-        <Suspense fallback={null}>
-          <ProUpgradeModal
-            isOpen={proModalState.open}
-            reason={proModalState.reason}
-            user={user}
-            onClose={() => setProModalState({ open: false })}
-            onRequireAuth={(chosenPlan) => {
-              setPendingCheckoutPlan(chosenPlan);
-              setProModalState({ open: false });
-              setAuthModalMode('register');
-            }}
-          />
-        </Suspense>
-      )}
+      {proModalElement}
 
       {/* Auth Modal */}
       {authModalElement}
