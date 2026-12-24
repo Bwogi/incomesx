@@ -24,6 +24,8 @@ interface TodayTrackerProps {
   weekSummary: WeekSummary;
   currentMonthSummary: MonthSummary;
   allTimeSummary: AllTimeSummary;
+  isPro?: boolean;
+  onRequirePro?: (reason: string) => void;
   onSelectDate: (dateKey: string) => void;
   onOpenLogModal: () => void;
   onAddEntry: (dateKey: string, amount: number, note: string, expense?: number) => void;
@@ -63,6 +65,8 @@ export function TodayTracker({
   weekSummary,
   currentMonthSummary,
   allTimeSummary,
+  isPro = false,
+  onRequirePro,
   onSelectDate,
   onOpenLogModal,
   onAddEntry,
@@ -202,6 +206,8 @@ export function TodayTracker({
         currentMonthSummary={currentMonthSummary}
         allTimeSummary={allTimeSummary}
         currency={cur}
+        isPro={isPro}
+        onRequirePro={onRequirePro}
         onAddMilestone={onAddMilestone}
         onUpdateMilestone={onUpdateMilestone}
         onDeleteMilestone={onDeleteMilestone}

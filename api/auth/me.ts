@@ -27,6 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         email: user.email,
         displayName: user.displayName,
         isAdmin: isAdminEmail(user.email),
+        billing: user.billing,
       },
       data: stateRes.rows[0]?.data ?? null,
       updatedAt: stateRes.rows[0]?.updated_at ?? null,

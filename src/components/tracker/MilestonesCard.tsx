@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Check, CheckCircle2, Pencil, Plus, Target, Trash2, X } from 'lucide-react';
+import { Check, CheckCircle2, Crown, Pencil, Plus, Target, Trash2, X } from 'lucide-react';
 import type {
   AllTimeSummary,
   MilestoneScope,
@@ -15,6 +15,8 @@ interface MilestonesCardProps {
   currentMonthSummary: MonthSummary;
   allTimeSummary: AllTimeSummary;
   currency: string;
+  isPro?: boolean;
+  onRequirePro?: (reason: string) => void;
   onAddMilestone: (
     title: string,
     targetAmount: number,
@@ -54,6 +56,8 @@ export function MilestonesCard({
   currentMonthSummary,
   allTimeSummary,
   currency,
+  isPro = false,
+  onRequirePro,
   onAddMilestone,
   onUpdateMilestone,
   onDeleteMilestone,
@@ -65,7 +69,13 @@ export function MilestonesCard({
   const [scope, setScope] = useState<MilestoneScope>('month');
   const [source, setSource] = useState<MilestoneSource>('earned');
 
+  const hitFreeMilestoneLimit = !isPro && milestones.length >= 1;
+
   function openNewForm(preset?: (typeof STARTER_PRESETS)[number]) {
+    if (hitFreeMilestoneLimit && onRequirePro) {
+      onRequirePro('Unlimited “Earning For” Milestones');
+      return;
+    }
     setEditingId(null);
     setTitle(preset?.title ?? '');
     setTargetInput(preset ? String(preset.targetAmount) : '');
@@ -130,8 +140,12 @@ export function MilestonesCard({
             onClick={() => openNewForm()}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-[#F5F7FA] px-3.5 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
           >
-            <Plus className="h-3.5 w-3.5" />
-            Add goal
+            {hitFreeMilestoneLimit ? (
+              <Crown className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" />
+            )}
+            {hitFreeMilestoneLimit ? 'Add more (Pro)' : 'Add goal'}
           </button>
         )}
       </div>

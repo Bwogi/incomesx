@@ -8,8 +8,10 @@ import {
   Check,
   Cloud,
   CloudOff,
+  Crown,
   Database,
   Download,
+  ExternalLink,
   KeyRound,
   LogOut,
   Moon,
@@ -27,7 +29,7 @@ import type { AppData, AppSettings, DailyNudgeSettings, Weekday } from '../../ty
 import type { SyncStatus } from '../../hooks/useAuthSync';
 import type { BrowserNotificationPermission } from '../../hooks/useDailyNudge';
 import type { ThemeMode } from '../../hooks/useTheme';
-import type { AuthUser } from '../../lib/api';
+import { createBillingPortalSession, type AuthUser } from '../../lib/api';
 import { getDefaultRestDays, getTaxReservePercent } from '../../lib/calculator';
 import { formatCurrency, WEEKDAY_NAMES_SHORT } from '../../lib/dates';
 import { exportBackupJson, triggerDownload } from '../../lib/export';
@@ -55,6 +57,7 @@ interface SettingsViewProps {
   notificationPermission?: BrowserNotificationPermission;
   onRequestNotificationPermission?: () => Promise<BrowserNotificationPermission>;
   onSendTestNudge?: () => Promise<boolean>;
+  onOpenProUpgrade?: (reason?: string) => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -82,6 +85,7 @@ export function SettingsView({
   notificationPermission = 'unsupported',
   onRequestNotificationPermission,
   onSendTestNudge,
+  onOpenProUpgrade,
   onNotify,
 }: SettingsViewProps) {
   const [dailyMin, setDailyMin] = useState(String(data.settings.dailyMinimum));
@@ -98,7 +102,24 @@ export function SettingsView({
     Boolean(data.settings.countExpensesAgainstFloor)
   );
   const [nudgeBusy, setNudgeBusy] = useState(false);
+  const [portalBusy, setPortalBusy] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  const isPro = Boolean(user?.billing?.isPro || user?.isAdmin);
+  const billing = user?.billing;
+
+  async function handleOpenBillingPortal() {
+    setPortalBusy(true);
+    try {
+      const { url } = await createBillingPortalSession();
+      window.location.assign(url);
+    } catch (err) {
+      onNotify?.(
+        err instanceof Error ? err.message : 'Could not open billing portal right now.'
+      );
+      setPortalBusy(false);
+    }
+  }
 
   const dailyNudge = normalizeDailyNudge(data.settings.dailyNudge);
 
@@ -264,6 +285,71 @@ export function SettingsView({
         </h1>
       </div>
 
+      {/* more2day Pro & Billing */}
+      <section className="surface-card rounded-[24px] border border-[#F3D79B]/80 bg-gradient-to-r from-[#FFF9EC] via-white to-[#E9F8F8]/70 p-5 sm:p-6 dark:border-[#5D4C2D]/70 dark:from-[#262118] dark:via-[#171C2B] dark:to-[#162B30]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1E2438] text-[#8CE3CB] dark:bg-[#8CE3CB] dark:text-[#141926]">
+              <Crown className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                  more2day Pro &amp; Billing
+                </h2>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    isPro
+                      ? 'bg-[#D9F2EC] text-[#11684E] dark:bg-[#193338] dark:text-[#8CE3CB]'
+                      : 'bg-[#F9E6BE] text-[#8A5300] dark:bg-[#3A3122] dark:text-[#F7CE76]'
+                  }`}
+                >
+                  {isPro
+                    ? billing?.status === 'trialing'
+                      ? '7-Day Free Trial'
+                      : user?.isAdmin && !billing?.hasStripeCustomer
+                        ? 'Founder Pro'
+                        : 'Pro Active'
+                    : 'Free Plan'}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-[#54607A] dark:text-[#98A4BC]">
+                {isPro
+                  ? billing?.currentPeriodEnd
+                    ? `${billing.planInterval === 'annual' ? 'Annual ($39/yr)' : billing.planInterval === 'monthly' ? 'Monthly ($4.99/mo)' : 'Pro'} · ${
+                        billing.cancelAtPeriodEnd ? 'Ends' : 'Renews'
+                      } ${new Date(billing.currentPeriodEnd).toLocaleDateString()}`
+                    : 'All Pro tools unlocked: Cloud Sync, Tax Set-Aside, Unlimited Milestones & CSV Exports.'
+                  : 'Core tracking is free forever. Start a 7-day free trial ($4.99/mo or $39/yr) for Cloud Sync, Tax Reserve, Unlimited Milestones & CSV Exports.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isPro && billing?.hasStripeCustomer ? (
+              <button
+                type="button"
+                disabled={portalBusy}
+                onClick={() => void handleOpenBillingPortal()}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-300/80 bg-white px-4 text-xs font-semibold text-[#161B2E] shadow-xs transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#343E57] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {portalBusy ? 'Opening Portal…' : 'Manage Billing'}
+              </button>
+            ) : !isPro && onOpenProUpgrade ? (
+              <button
+                type="button"
+                onClick={() => onOpenProUpgrade()}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              >
+                <Crown className="h-3.5 w-3.5" />
+                {billing?.trialEligible === false ? 'Upgrade to Pro' : 'Start 7-Day Free Trial'}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
       {/* Cloud Sync & Account */}
       <section className="surface-card rounded-[24px] border border-slate-200/70 bg-white p-5 sm:p-6 dark:border-[#262E43] dark:bg-[#171C2B]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -293,18 +379,22 @@ export function SettingsView({
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-[#8CE3CB]'
                         : syncStatus === 'syncing'
                           ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300'
-                          : syncStatus === 'offline'
-                            ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
-                            : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+                          : syncStatus === 'pro_required'
+                            ? 'bg-[#F9E6BE] text-[#8A5300] dark:bg-[#3A3122] dark:text-[#F7CE76]'
+                            : syncStatus === 'offline'
+                              ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                              : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
                     }`}
                   >
                     {syncStatus === 'synced'
                       ? 'Synced'
                       : syncStatus === 'syncing'
                         ? 'Syncing…'
-                        : syncStatus === 'offline'
-                          ? 'Offline (queued)'
-                          : 'Sync paused'}
+                        : syncStatus === 'pro_required'
+                          ? 'Local only · Pro sync'
+                          : syncStatus === 'offline'
+                            ? 'Offline (queued)'
+                            : 'Sync paused'}
                   </span>
                 ) : (
                   <span className="inline-flex items-center rounded-full bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#64708A] dark:bg-[#1F2537] dark:text-[#8E9AB2]">
@@ -330,17 +420,28 @@ export function SettingsView({
           <div className="flex flex-wrap items-center gap-2">
             {user ? (
               <>
-                <button
-                  type="button"
-                  onClick={onSyncNow}
-                  disabled={syncStatus === 'syncing'}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F5F7FA] px-4 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] disabled:opacity-50 dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
-                  />
-                  Sync Now
-                </button>
+                {syncStatus === 'pro_required' && onOpenProUpgrade ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenProUpgrade('Multi-Device Cloud Sync')}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1E2438] px-4 text-xs font-semibold text-white transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926]"
+                  >
+                    <Crown className="h-3.5 w-3.5" />
+                    Unlock Cloud Sync
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onSyncNow}
+                    disabled={syncStatus === 'syncing'}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200/80 bg-[#F5F7FA] px-4 text-xs font-semibold text-[#161B2E] transition hover:bg-[#ECEFF5] disabled:opacity-50 dark:border-[#2A3248] dark:bg-[#1F2537] dark:text-[#F2F5FA] dark:hover:bg-[#283047]"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                    />
+                    Sync Now
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onLogout}
@@ -925,9 +1026,17 @@ export function SettingsView({
           {/* Optional Tax Set-Aside & Net Floor Rule */}
           <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-[#F8F9FC] p-4 dark:border-[#262E43] dark:bg-[#131826]">
             <div>
-              <span className="block text-xs font-bold text-[#161B2E] dark:text-[#F2F5FA]">
-                Estimated Tax Set-Aside (optional)
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="block text-xs font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                  Estimated Tax Set-Aside (optional)
+                </span>
+                {!isPro && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#F9E6BE] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#8A5300] dark:bg-[#3A3122] dark:text-[#F7CE76]">
+                    <Crown className="h-2.5 w-2.5" />
+                    Pro
+                  </span>
+                )}
+              </div>
               <p className="mt-0.5 text-xs text-[#64708A] dark:text-[#8E9AB2]">
                 Great for Uber, delivery, or 1099 freelance work. Shows how much to set aside on
                 Weekly &amp; Monthly reports.
@@ -937,7 +1046,13 @@ export function SettingsView({
                   <button
                     key={pct}
                     type="button"
-                    onClick={() => setTaxReservePercent(pct)}
+                    onClick={() => {
+                      if (!isPro && pct > 0 && onOpenProUpgrade) {
+                        onOpenProUpgrade('Estimated Tax Set-Aside');
+                        return;
+                      }
+                      setTaxReservePercent(pct);
+                    }}
                     className={`h-9 rounded-full border px-3.5 text-xs font-bold tabular-nums transition ${
                       taxReservePercent === pct
                         ? 'border-[#1E2438] bg-[#1E2438] text-white dark:border-[#8CE3CB] dark:bg-[#8CE3CB] dark:text-[#141926]'
@@ -963,7 +1078,13 @@ export function SettingsView({
                 type="button"
                 role="switch"
                 aria-checked={countExpensesAgainstFloor}
-                onClick={() => setCountExpensesAgainstFloor((prev) => !prev)}
+                onClick={() => {
+                  if (!isPro && !countExpensesAgainstFloor && onOpenProUpgrade) {
+                    onOpenProUpgrade('Net-Floor Daily Target Mode');
+                    return;
+                  }
+                  setCountExpensesAgainstFloor((prev) => !prev);
+                }}
                 className={`relative h-6 w-11 shrink-0 rounded-full transition ${
                   countExpensesAgainstFloor
                     ? 'bg-[#1B7A7E] dark:bg-[#8CE3CB]'

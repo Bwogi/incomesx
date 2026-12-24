@@ -11,11 +11,13 @@ import {
   pushCloudState,
   registerAccount,
   revokeAllSessions,
+  verifyCheckoutSession,
   type AuthUser,
+  type UserBilling,
 } from '../lib/api';
 import { normalizeAppData } from '../lib/storage';
 
-export type SyncStatus = 'local' | 'syncing' | 'synced' | 'offline' | 'error';
+export type SyncStatus = 'local' | 'pro_required' | 'syncing' | 'synced' | 'offline' | 'error';
 
 interface UseAuthSyncOptions {
   data: AppData;
@@ -64,7 +66,14 @@ export function useAuthSync({
   const hydratedOnceRef = useRef(false);
 
   const performPush = useCallback(async (payload: AppData) => {
-    if (!userRef.current) return;
+    const active = userRef.current;
+    if (!active) return;
+    const isProUser = Boolean(active.billing?.isPro || active.isAdmin);
+    if (!isProUser) {
+      hasPendingPushRef.current = false;
+      setSyncStatus('pro_required');
+      return;
+    }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       hasPendingPushRef.current = true;
       setSyncStatus('offline');
@@ -84,6 +93,11 @@ export function useAuthSync({
         onNotifyRef.current('Session expired. Sign in again to resume cloud sync.');
         return;
       }
+      if (err instanceof ApiError && err.status === 402) {
+        hasPendingPushRef.current = false;
+        setSyncStatus('pro_required');
+        return;
+      }
       hasPendingPushRef.current = true;
       setSyncStatus(
         typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error'
@@ -101,24 +115,63 @@ export function useAuthSync({
         if (cancelled) return;
 
         if (res.user) {
-          setUser(res.user);
+          let activeUser: AuthUser = res.user;
+
+          // If returning from Stripe Checkout (?billing=success&session_id=...), verify immediately
+          if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const billingParam = params.get('billing');
+            const sessionId = params.get('session_id');
+            if (billingParam === 'success' && sessionId) {
+              try {
+                const verified = await verifyCheckoutSession(sessionId);
+                if (!cancelled && verified.billing) {
+                  activeUser = { ...activeUser, billing: verified.billing };
+                  onNotifyRef.current('Welcome to more2day Pro! All Pro features are now unlocked.');
+                }
+              } catch {
+                // Webhook will still update Postgres; notify gently
+                if (!cancelled) {
+                  onNotifyRef.current('Payment received — syncing your Pro status…');
+                }
+              }
+              params.delete('billing');
+              params.delete('session_id');
+              const cleanQs = params.toString();
+              const cleanUrl = `${window.location.pathname}${cleanQs ? `?${cleanQs}` : ''}${window.location.hash || '#app'}`;
+              window.history.replaceState(null, '', cleanUrl);
+            } else if (billingParam === 'cancelled') {
+              params.delete('billing');
+              const cleanQs = params.toString();
+              const cleanUrl = `${window.location.pathname}${cleanQs ? `?${cleanQs}` : ''}${window.location.hash || '#app'}`;
+              window.history.replaceState(null, '', cleanUrl);
+            }
+          }
+
+          setUser(activeUser);
+          userRef.current = activeUser;
+          const isProUser = Boolean(activeUser.billing?.isPro || activeUser.isAdmin);
+
           if (res.data && !hasPendingPushRef.current) {
             skipNextPushRef.current = true;
             const normalized = normalizeAppData(res.data);
-            if (!normalized.settings.userName && res.user.displayName) {
+            if (!normalized.settings.userName && activeUser.displayName) {
               normalized.settings = {
                 ...normalized.settings,
-                userName: res.user.displayName,
+                userName: activeUser.displayName,
               };
             }
             onHydrateRef.current(normalized);
             setLastSyncedAt(res.updatedAt);
-            setSyncStatus('synced');
+            setSyncStatus(isProUser ? 'synced' : 'pro_required');
             hydratedOnceRef.current = true;
           } else {
             hydratedOnceRef.current = true;
-            // Account exists with no saved state yet (or user already edited locally): push local data
-            void performPush(dataRef.current);
+            if (isProUser) {
+              void performPush(dataRef.current);
+            } else {
+              setSyncStatus('pro_required');
+            }
           }
           onAutoRestoreRef.current?.();
         } else {
@@ -142,9 +195,13 @@ export function useAuthSync({
     };
   }, [performPush]);
 
-  // Debounced auto-push whenever local data changes while signed in
+  // Debounced auto-push whenever local data changes while signed in as Pro
   useEffect(() => {
     if (!user) return;
+    if (!user.billing?.isPro && !user.isAdmin) {
+      setSyncStatus('pro_required');
+      return;
+    }
     if (skipNextPushRef.current) {
       skipNextPushRef.current = false;
       return;
@@ -259,8 +316,11 @@ export function useAuthSync({
       skipNextPushRef.current = true;
       onHydrateRef.current(res.data ? normalizeAppData(res.data) : initialData);
       setLastSyncedAt(res.updatedAt ?? new Date().toISOString());
-      setSyncStatus('synced');
-      onNotifyRef.current('Account created · Cloud sync enabled');
+      const isProUser = Boolean(res.user.billing?.isPro || res.user.isAdmin);
+      setSyncStatus(isProUser ? 'synced' : 'pro_required');
+      onNotifyRef.current(
+        isProUser ? 'Account created · Cloud sync enabled' : 'Account created'
+      );
       return res.user;
     },
     []
@@ -298,8 +358,9 @@ export function useAuthSync({
       }
 
       setLastSyncedAt(res.updatedAt ?? new Date().toISOString());
-      setSyncStatus('synced');
-      onNotifyRef.current('Signed in · Synced with cloud');
+      const isProUser = Boolean(res.user.billing?.isPro || res.user.isAdmin);
+      setSyncStatus(isProUser ? 'synced' : 'pro_required');
+      onNotifyRef.current(isProUser ? 'Signed in · Synced with cloud' : 'Signed in');
       return { user: res.user, hasCloudData };
     },
     []
@@ -330,10 +391,24 @@ export function useAuthSync({
   }, []);
 
   const syncNow = useCallback(async () => {
-    if (!userRef.current) return;
+    const active = userRef.current;
+    if (!active) return;
+    if (!active.billing?.isPro && !active.isAdmin) {
+      setSyncStatus('pro_required');
+      return;
+    }
     if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
     await performPush(dataRef.current);
     onNotifyRef.current('Synced with cloud');
+  }, [performPush]);
+
+  const applyBillingUpdate = useCallback((billing: UserBilling) => {
+    setUser((prev) => (prev ? { ...prev, billing } : prev));
+    if (billing.isPro) {
+      void performPush(dataRef.current);
+    } else {
+      setSyncStatus('pro_required');
+    }
   }, [performPush]);
 
   const changePassword = useCallback(
@@ -387,6 +462,7 @@ export function useAuthSync({
     login,
     logout,
     syncNow,
+    applyBillingUpdate,
     changePassword,
     signOutAllDevices,
     deleteMyAccount,

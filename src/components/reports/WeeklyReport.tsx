@@ -22,6 +22,8 @@ interface WeeklyReportProps {
   todayKey: string;
   currentWeekStartKey: string;
   weekSummary: WeekSummary;
+  isPro?: boolean;
+  onRequirePro?: (reason: string) => void;
   onChangeWeek: (weekStartKey: string) => void;
   onEditDay: (dateKey: string) => void;
   onShareWeek?: () => void;
@@ -33,6 +35,8 @@ export function WeeklyReport({
   todayKey,
   currentWeekStartKey,
   weekSummary,
+  isPro = false,
+  onRequirePro,
   onChangeWeek,
   onEditDay,
   onShareWeek,
@@ -49,6 +53,10 @@ export function WeeklyReport({
       : 0;
 
   function handleExportCsv() {
+    if (!isPro && onRequirePro) {
+      onRequirePro('Tax-Ready CSV Report Exports');
+      return;
+    }
     const csv = buildWeekReportCsv(weekSummary);
     triggerDownload(
       `more2day-week-${weekSummary.weekStartKey}.csv`,

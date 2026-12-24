@@ -5,6 +5,7 @@ import {
   CalendarRange,
   Cloud,
   CloudOff,
+  Crown,
   Flame,
   LayoutGrid,
   Moon,
@@ -31,6 +32,7 @@ import {
   parseDateKey,
   WEEKDAY_NAMES_FULL,
 } from './lib/dates';
+import { createCheckoutSession, type PlanInterval } from './lib/api';
 import { useAuthSync } from './hooks/useAuthSync';
 import { useDailyNudge } from './hooks/useDailyNudge';
 import { useIncomeStore } from './hooks/useIncomeStore';
@@ -63,6 +65,9 @@ const AnalyticsView = lazy(() =>
 );
 const ShareWinModal = lazy(() =>
   import('./components/share/ShareWinModal').then((m) => ({ default: m.ShareWinModal }))
+);
+const ProUpgradeModal = lazy(() =>
+  import('./components/billing/ProUpgradeModal').then((m) => ({ default: m.ProUpgradeModal }))
 );
 
 function TabFallback() {
@@ -192,6 +197,32 @@ export function App() {
 
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
   const [pendingAuthDaily, setPendingAuthDaily] = useState<number | undefined>(undefined);
+  const [proModalState, setProModalState] = useState<{ open: boolean; reason?: string }>({
+    open: false,
+  });
+  const [pendingCheckoutPlan, setPendingCheckoutPlan] = useState<PlanInterval | null>(null);
+
+  const isPro = Boolean(user?.billing?.isPro || user?.isAdmin);
+
+  function handleOpenProUpgrade(reason?: string) {
+    setProModalState({ open: true, reason });
+  }
+
+  async function resumeCheckoutIfPending(loggedInUser: { billing?: { isPro?: boolean }; isAdmin?: boolean }) {
+    if (!pendingCheckoutPlan) return;
+    const plan = pendingCheckoutPlan;
+    setPendingCheckoutPlan(null);
+    if (loggedInUser.billing?.isPro || loggedInUser.isAdmin) {
+      showToast('Your account already has more2day Pro active!', false);
+      return;
+    }
+    try {
+      const { url } = await createCheckoutSession(plan);
+      window.location.assign(url);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not open checkout', false);
+    }
+  }
 
   useEffect(() => {
     function syncHash() {
@@ -371,7 +402,7 @@ export function App() {
   }
 
   async function handleLoginSubmit(email: string, password: string) {
-    const { hasCloudData } = await login(email, password);
+    const { user: loggedIn, hasCloudData } = await login(email, password);
     setPendingAuthDaily(undefined);
     if (viewMode === 'landing' || hasCloudData) {
       setViewMode('app');
@@ -380,10 +411,11 @@ export function App() {
         window.history.replaceState(null, '', '#app');
       }
     }
+    await resumeCheckoutIfPending(loggedIn);
   }
 
   async function handleRegisterSubmit(email: string, password: string, displayName?: string) {
-    await register(email, password, displayName, pendingAuthDaily);
+    const registered = await register(email, password, displayName, pendingAuthDaily);
     setPendingAuthDaily(undefined);
     if (viewMode === 'landing') {
       setViewMode('app');
@@ -392,6 +424,7 @@ export function App() {
         window.history.replaceState(null, '', '#app');
       }
     }
+    await resumeCheckoutIfPending(registered);
   }
 
   const { currencySymbol: cur, dailyMinimum, workdaysPerWeek } = data.settings;
@@ -614,42 +647,54 @@ export function App() {
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
               {user ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    syncStatus === 'error' || syncStatus === 'offline'
-                      ? void syncNow()
-                      : setActiveTab('settings')
-                  }
-                  title={`Signed in as ${user.email}`}
-                  aria-label={
-                    syncStatus === 'syncing'
-                      ? 'Syncing'
-                      : syncStatus === 'offline'
-                        ? 'Offline'
-                        : syncStatus === 'error'
-                          ? 'Retry sync'
-                          : 'Synced'
-                  }
-                  className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-slate-300/80 bg-white text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 sm:h-10 sm:w-auto sm:px-3 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
-                >
-                  {syncStatus === 'syncing' ? (
-                    <RefreshCw className="h-3.5 w-3.5 animate-spin text-sky-600 dark:text-sky-300" />
-                  ) : syncStatus === 'offline' ? (
-                    <CloudOff className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                  ) : (
-                    <Cloud className="h-3.5 w-3.5 text-emerald-600 dark:text-[#8CE3CB]" />
-                  )}
-                  <span className="hidden whitespace-nowrap sm:inline">
-                    {syncStatus === 'syncing'
-                      ? 'Syncing'
-                      : syncStatus === 'offline'
-                        ? 'Offline'
-                        : syncStatus === 'error'
-                          ? 'Retry sync'
-                          : 'Synced'}
-                  </span>
-                </button>
+                syncStatus === 'pro_required' ? (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenProUpgrade('Multi-Device Cloud Sync')}
+                    title="Upgrade to more2day Pro to sync across devices"
+                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#F3D79B] bg-[#FFF8E6] px-2.5 text-xs font-bold text-[#8A5300] shadow-xs transition hover:bg-[#F9E6BE] sm:h-10 sm:px-3.5 dark:border-[#5D4C2D] dark:bg-[#3A3122] dark:text-[#F7CE76] dark:hover:bg-[#493E2B]"
+                  >
+                    <Crown className="h-3.5 w-3.5 shrink-0" />
+                    <span>Pro</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      syncStatus === 'error' || syncStatus === 'offline'
+                        ? void syncNow()
+                        : setActiveTab('settings')
+                    }
+                    title={`Signed in as ${user.email}`}
+                    aria-label={
+                      syncStatus === 'syncing'
+                        ? 'Syncing'
+                        : syncStatus === 'offline'
+                          ? 'Offline'
+                          : syncStatus === 'error'
+                            ? 'Retry sync'
+                            : 'Synced'
+                    }
+                    className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-slate-300/80 bg-white text-xs font-semibold text-[#1E2438] shadow-xs transition hover:bg-slate-50 sm:h-10 sm:w-auto sm:px-3 dark:border-[#343E57] dark:bg-[#171C2B] dark:text-[#F2F5FA] dark:hover:bg-[#20273B]"
+                  >
+                    {syncStatus === 'syncing' ? (
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin text-sky-600 dark:text-sky-300" />
+                    ) : syncStatus === 'offline' ? (
+                      <CloudOff className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                    ) : (
+                      <Cloud className="h-3.5 w-3.5 text-emerald-600 dark:text-[#8CE3CB]" />
+                    )}
+                    <span className="hidden whitespace-nowrap sm:inline">
+                      {syncStatus === 'syncing'
+                        ? 'Syncing'
+                        : syncStatus === 'offline'
+                          ? 'Offline'
+                          : syncStatus === 'error'
+                            ? 'Retry sync'
+                            : 'Synced'}
+                    </span>
+                  </button>
+                )
               ) : (
                 <button
                   type="button"
@@ -795,6 +840,8 @@ export function App() {
                 weekSummary={trackerWeekSummary}
                 currentMonthSummary={currentMonthLive}
                 allTimeSummary={allTimeSummary}
+                isPro={isPro}
+                onRequirePro={handleOpenProUpgrade}
                 onSelectDate={setSelectedDate}
                 onOpenLogModal={() => handleOpenLogModal(selectedDate)}
                 onAddEntry={addEntry}
@@ -831,6 +878,8 @@ export function App() {
                   todayKey={todayKey}
                   currentWeekStartKey={currentWeekStartKey}
                   weekSummary={reportWeekSummary}
+                  isPro={isPro}
+                  onRequirePro={handleOpenProUpgrade}
                   onChangeWeek={setReportWeekStart}
                   onEditDay={handleEditDayFromReport}
                   onShareWeek={() => setShareWeekTarget(reportWeekSummary)}
@@ -846,6 +895,8 @@ export function App() {
                   todayKey={todayKey}
                   monthSummary={reportMonthSummary}
                   allTimeSummary={allTimeSummary}
+                  isPro={isPro}
+                  onRequirePro={handleOpenProUpgrade}
                   onChangeMonth={(year, month) => setReportMonth({ year, month })}
                   onEditDay={handleEditDayFromReport}
                   onJumpToWeek={handleJumpToWeekFromMonth}
@@ -877,6 +928,7 @@ export function App() {
                   notificationPermission={notificationPermission}
                   onRequestNotificationPermission={requestNotificationPermission}
                   onSendTestNudge={sendTestNudge}
+                  onOpenProUpgrade={handleOpenProUpgrade}
                   onNotify={handleNotify}
                 />
               </Suspense>
@@ -939,6 +991,23 @@ export function App() {
             settings={data.settings}
             onClose={() => setShareWeekTarget(null)}
             onNotify={handleNotify}
+          />
+        </Suspense>
+      )}
+
+      {/* Pro Upgrade Modal */}
+      {proModalState.open && (
+        <Suspense fallback={null}>
+          <ProUpgradeModal
+            isOpen={proModalState.open}
+            reason={proModalState.reason}
+            user={user}
+            onClose={() => setProModalState({ open: false })}
+            onRequireAuth={(chosenPlan) => {
+              setPendingCheckoutPlan(chosenPlan);
+              setProModalState({ open: false });
+              setAuthModalMode('register');
+            }}
           />
         </Suspense>
       )}

@@ -35,6 +35,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
 
+    if (!user.billing.isPro) {
+      sendJson(res, 402, {
+        error: 'Cloud Sync is a more2day Pro feature. Start your 7-day free trial to sync across devices.',
+        code: 'PRO_REQUIRED',
+      });
+      return;
+    }
+
     const body = parseJsonBody<SyncPutBody>(req);
     if (!body || !isPlainAppData(body.data)) {
       sendJson(res, 400, { error: 'Invalid sync payload.' });

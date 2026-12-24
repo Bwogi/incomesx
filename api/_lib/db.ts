@@ -64,6 +64,21 @@ export async function ensureSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS token_version INT NOT NULL DEFAULT 1;
       `);
       await pool.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS stripe_customer_id TEXT,
+        ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT,
+        ADD COLUMN IF NOT EXISTS subscription_status TEXT NOT NULL DEFAULT 'free',
+        ADD COLUMN IF NOT EXISTS plan_interval TEXT,
+        ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS trial_used BOOLEAN NOT NULL DEFAULT FALSE;
+      `);
+      await pool.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS users_stripe_customer_id_idx
+        ON users (stripe_customer_id)
+        WHERE stripe_customer_id IS NOT NULL;
+      `);
+      await pool.query(`
         CREATE TABLE IF NOT EXISTS user_app_state (
           user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
           data JSONB NOT NULL,

@@ -28,6 +28,8 @@ interface MonthlyReportProps {
   todayKey: string;
   monthSummary: MonthSummary;
   allTimeSummary: AllTimeSummary;
+  isPro?: boolean;
+  onRequirePro?: (reason: string) => void;
   onChangeMonth: (year: number, month: number) => void;
   onEditDay: (dateKey: string) => void;
   onJumpToWeek: (weekStartKey: string) => void;
@@ -39,6 +41,8 @@ export function MonthlyReport({
   todayKey,
   monthSummary,
   allTimeSummary,
+  isPro = false,
+  onRequirePro,
   onChangeMonth,
   onEditDay,
   onJumpToWeek,
@@ -62,6 +66,10 @@ export function MonthlyReport({
   }
 
   function handleExportCsv() {
+    if (!isPro && onRequirePro) {
+      onRequirePro('Tax-Ready CSV Report Exports');
+      return;
+    }
     const csv = buildMonthReportCsv(monthSummary);
     triggerDownload(
       `more2day-month-${monthSummary.monthKey}.csv`,

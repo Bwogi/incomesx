@@ -1,10 +1,32 @@
 import type { AppData } from '../types';
 
+export type PlanInterval = 'monthly' | 'annual';
+
+export type SubscriptionStatus =
+  | 'free'
+  | 'trialing'
+  | 'active'
+  | 'past_due'
+  | 'canceled'
+  | 'incomplete';
+
+export interface UserBilling {
+  isPro: boolean;
+  status: SubscriptionStatus;
+  planInterval: PlanInterval | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  hasStripeCustomer: boolean;
+  trialEligible: boolean;
+  stripeConfigured: boolean;
+}
+
 export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
   isAdmin?: boolean;
+  billing?: UserBilling;
 }
 
 export interface AdminMetricsSummary {
@@ -172,4 +194,24 @@ export function deleteAccount(payload: { password: string }): Promise<{ ok: bool
 
 export function fetchAdminMetrics(): Promise<AdminMetricsResponse> {
   return requestJson<AdminMetricsResponse>('/api/admin/metrics', { method: 'GET' });
+}
+
+export function createCheckoutSession(plan: PlanInterval): Promise<{ url: string; sessionId: string }> {
+  return requestJson<{ url: string; sessionId: string }>('/api/billing/checkout', {
+    method: 'POST',
+    body: JSON.stringify({ plan }),
+  });
+}
+
+export function createBillingPortalSession(): Promise<{ url: string }> {
+  return requestJson<{ url: string }>('/api/billing/portal', {
+    method: 'POST',
+  });
+}
+
+export function verifyCheckoutSession(sessionId: string): Promise<{ ok: boolean; billing: UserBilling }> {
+  return requestJson<{ ok: boolean; billing: UserBilling }>('/api/billing/verify-session', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId }),
+  });
 }

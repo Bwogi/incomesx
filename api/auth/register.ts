@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  buildUserBilling,
   hashPassword,
   isAdminEmail,
   isValidEmail,
@@ -108,6 +109,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       }
     }
 
+    const billing = buildUserBilling({
+      email: user.email,
+      stripe_customer_id: null,
+      stripe_subscription_id: null,
+      subscription_status: 'free',
+      plan_interval: null,
+      current_period_end: null,
+      cancel_at_period_end: false,
+      trial_used: false,
+    });
+
     const token = signSessionToken(user.id, user.email, user.token_version);
     setSessionCookie(res, token);
 
@@ -117,6 +129,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         email: user.email,
         displayName: user.display_name,
         isAdmin: isAdminEmail(user.email),
+        billing,
       },
       data: savedData,
       updatedAt,

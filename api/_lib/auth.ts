@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ensureSchema, getPool } from './db.js';
+import { isStripeConfigured, type PlanInterval } from './stripe.js';
 
 export const SESSION_COOKIE_NAME = 'm2d_session';
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
@@ -18,11 +19,79 @@ export interface SessionPayload {
   exp: number;
 }
 
+export type SubscriptionStatus =
+  | 'free'
+  | 'trialing'
+  | 'active'
+  | 'past_due'
+  | 'canceled'
+  | 'incomplete';
+
+export interface UserBilling {
+  isPro: boolean;
+  status: SubscriptionStatus;
+  planInterval: PlanInterval | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  hasStripeCustomer: boolean;
+  trialEligible: boolean;
+  stripeConfigured: boolean;
+}
+
+export interface UserBillingRow {
+  email: string;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: string | null;
+  plan_interval: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean | null;
+  trial_used: boolean | null;
+}
+
 export interface ActiveUser {
   id: string;
   email: string;
   displayName: string;
   tokenVersion: number;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  billing: UserBilling;
+}
+
+export function buildUserBilling(row: UserBillingRow): UserBilling {
+  const admin = isAdminEmail(row.email);
+  const rawStatus = row.subscription_status || 'free';
+  const status: SubscriptionStatus =
+    rawStatus === 'trialing' ||
+    rawStatus === 'active' ||
+    rawStatus === 'past_due' ||
+    rawStatus === 'canceled' ||
+    rawStatus === 'incomplete'
+      ? rawStatus
+      : 'free';
+
+  const periodEndMs = row.current_period_end ? Date.parse(row.current_period_end) : Number.NaN;
+  const periodStillActive = Number.isFinite(periodEndMs) && periodEndMs > Date.now();
+
+  const hasActiveSub =
+    status === 'active' ||
+    status === 'trialing' ||
+    ((status === 'canceled' || status === 'past_due') && periodStillActive);
+
+  const planInterval: PlanInterval | null =
+    row.plan_interval === 'monthly' || row.plan_interval === 'annual' ? row.plan_interval : null;
+
+  return {
+    isPro: admin || hasActiveSub,
+    status: admin && !hasActiveSub ? 'active' : status,
+    planInterval,
+    currentPeriodEnd: row.current_period_end || null,
+    cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
+    hasStripeCustomer: Boolean(row.stripe_customer_id),
+    trialEligible: !row.trial_used && !hasActiveSub,
+    stripeConfigured: isStripeConfigured(),
+  };
 }
 
 function getAuthSecret(): string {
@@ -176,8 +245,19 @@ export async function verifyActiveUserSession(
     email: string;
     display_name: string;
     token_version: number;
+    stripe_customer_id: string | null;
+    stripe_subscription_id: string | null;
+    subscription_status: string | null;
+    plan_interval: string | null;
+    current_period_end: string | null;
+    cancel_at_period_end: boolean | null;
+    trial_used: boolean | null;
   }>(
-    'SELECT id, email, display_name, token_version FROM users WHERE id = $1',
+    `SELECT id, email, display_name, token_version,
+            stripe_customer_id, stripe_subscription_id, subscription_status,
+            plan_interval, current_period_end::text, cancel_at_period_end, trial_used
+     FROM users
+     WHERE id = $1`,
     [session.uid]
   );
 
@@ -192,6 +272,9 @@ export async function verifyActiveUserSession(
     email: user.email,
     displayName: user.display_name,
     tokenVersion: user.token_version,
+    stripeCustomerId: user.stripe_customer_id,
+    stripeSubscriptionId: user.stripe_subscription_id,
+    billing: buildUserBilling(user),
   };
 }
 
