@@ -14,11 +14,30 @@ export function isStripeConfigured(): boolean {
 }
 
 export function getStripeSecretKey(): string {
-  const key = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!key) {
+  const raw = process.env.STRIPE_SECRET_KEY?.trim() ?? '';
+  const cleaned = raw
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+  if (!cleaned) {
     throw new Error('Stripe billing is not configured yet (missing STRIPE_SECRET_KEY).');
   }
-  return key;
+  if (cleaned.startsWith('pk_')) {
+    throw new Error(
+      'STRIPE_SECRET_KEY is set to a Publishable Key (pk_...). Replace it in Vercel with your Stripe Secret Key (sk_live_... or rk_live_...).'
+    );
+  }
+  if (cleaned.startsWith('whsec_')) {
+    throw new Error(
+      'STRIPE_SECRET_KEY is set to a Webhook Secret (whsec_...). Replace it in Vercel with your Stripe Secret Key (sk_live_... or rk_live_...).'
+    );
+  }
+  if (cleaned.includes('•') || cleaned.includes('*')) {
+    throw new Error(
+      'STRIPE_SECRET_KEY contains masked characters. Reveal/create the full secret key (sk_live_... or rk_live_...) in Stripe Dashboard before pasting into Vercel.'
+    );
+  }
+  return cleaned;
 }
 
 export function getStripeWebhookSecret(): string {

@@ -72,6 +72,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         mode: 'subscription',
         customer: customerId,
         client_reference_id: user.id,
+        payment_method_collection: 'always',
         line_items: [{ price: priceId, quantity: 1 }],
         allow_promotion_codes: true,
         subscription_data: subscriptionData,
