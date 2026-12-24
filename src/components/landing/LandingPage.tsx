@@ -8,14 +8,16 @@ import {
   Crown,
   Fuel,
   LayoutGrid,
+  Lock,
   Moon,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   Target,
 } from 'lucide-react';
 import type { ThemeMode } from '../../hooks/useTheme';
-import type { AuthUser } from '../../lib/api';
+import type { AuthUser, PlanInterval } from '../../lib/api';
 import { formatCurrency } from '../../lib/dates';
 import { BrandLogo } from '../ui/BrandLogo';
 import { ProgressRing } from '../ui/ProgressRing';
@@ -29,7 +31,7 @@ interface LandingPageProps {
   onToggleTheme: () => void;
   onLaunchApp: (dailyMinimum?: number) => void;
   onOpenAuth: (mode?: 'login' | 'register', preferredDailyMinimum?: number) => void;
-  onOpenProUpgrade: (reason?: string) => void;
+  onOpenProUpgrade: (reason?: string, initialPlan?: PlanInterval) => void;
   onOpenGuide: () => void;
 }
 
@@ -58,6 +60,7 @@ export function LandingPage({
   onOpenGuide,
 }: LandingPageProps) {
   const [selectedDaily, setSelectedDaily] = useState<number>(initialDailyMinimum || 300);
+  const [billingCycle, setBillingCycle] = useState<PlanInterval>('annual');
   const isPro = Boolean(user?.billing?.isPro || user?.isAdmin);
 
   useEffect(() => {
@@ -164,29 +167,49 @@ export function LandingPage({
           </h1>
 
           <p className="mx-auto mt-3.5 max-w-xl text-sm leading-relaxed text-[#54607A] sm:text-base dark:text-[#98A4BC]">
-            That’s{' '}
+            Hit{' '}
             <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
               {formatCurrency(selectedDaily, currency)}/day
-            </strong>
-            , 6 days a week ({formatCurrency(weeklyGoal, currency)}/wk) — like{' '}
-            <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
-              {formatCurrency(dayJobShare, currency)} from your day job
             </strong>{' '}
-            and making up the remaining{' '}
+            × 6 days ({formatCurrency(weeklyGoal, currency)}/wk) — e.g.{' '}
+            <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
+              {formatCurrency(dayJobShare, currency)} day job
+            </strong>{' '}
+            +{' '}
             <strong className="font-semibold text-[#161B2E] tabular-nums dark:text-[#F2F5FA]">
               {formatCurrency(balanceAfterJob, currency)}
             </strong>{' '}
-            through Uber, Lyft, delivery, or side gigs.{' '}
-            <strong className="font-semibold text-[#161B2E] dark:text-[#F2F5FA]">more2day</strong>{' '}
-            tracks it all — and every missed balance until you hit your goal.
+            from Uber, delivery, or side gigs. We track every missed dollar until your goal is
+            covered.
           </p>
 
-          {/* Action Pill */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {/* Above-the-Fold Interactive Target Picker */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
+            <span className="mr-1 text-[11px] font-semibold text-[#64708A] dark:text-[#8E9AB2]">
+              Pick your daily floor:
+            </span>
+            {DAILY_OPTIONS.map((amt) => (
+              <button
+                key={amt}
+                type="button"
+                onClick={() => setSelectedDaily(amt)}
+                className={`rounded-full px-3 py-1 text-xs font-bold tabular-nums transition ${
+                  selectedDaily === amt
+                    ? 'bg-[#1B7A7E] text-white shadow-xs dark:bg-[#8CE3CB] dark:text-[#141926]'
+                    : 'border border-slate-200/80 bg-white/85 text-[#4C5870] hover:bg-white dark:border-[#2A3248] dark:bg-[#171C2B] dark:text-[#A0ADC6] dark:hover:bg-[#1F2537]'
+                }`}
+              >
+                {formatCurrency(amt, currency)}/d
+              </button>
+            ))}
+          </div>
+
+          {/* Primary Action Pill + Zero-Friction Trust Line */}
+          <div className="mt-5 flex flex-col items-center gap-2.5">
             <button
               type="button"
               onClick={() => onLaunchApp(selectedDaily)}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#1E2438] px-7 text-sm font-semibold text-white shadow-md transition hover:scale-[1.01] hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#1E2438] px-8 text-sm font-semibold text-white shadow-md transition hover:scale-[1.01] hover:bg-[#2B334E] active:scale-[0.99] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
             >
               <span>
                 {hasExistingData
@@ -195,8 +218,24 @@ export function LandingPage({
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>
+
+            <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-medium text-[#64708A] dark:text-[#8E9AB2]">
+              <span className="inline-flex items-center gap-1">
+                <Lock className="h-3 w-3 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+                No bank login required
+              </span>
+              <span>·</span>
+              <span>Free forever</span>
+              <span>·</span>
+              <span>Ready in 15 seconds</span>
+            </p>
           </div>
         </div>
+
+        {/* Who It's Built For Identity Strip */}
+        <p className="mt-5 text-center text-[11px] font-semibold tracking-wide text-[#7B879E] dark:text-[#7E8BA3]">
+          Built for day-job + Uber · Lyft · DoorDash · Instacart · Tips · Freelance earners
+        </p>
 
         {/* Sleek Live App Preview Frame (mirrors actual dashboard UI!) */}
         <div className="mt-6 w-full sm:mt-7">
@@ -375,8 +414,48 @@ export function LandingPage({
           </div>
         </div>
 
-        {/* Concise New Features Strip */}
+        {/* 3-Step How It Works Flow */}
         <section className="mt-10 w-full sm:mt-12">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              {
+                step: '1',
+                title: 'Set your daily floor',
+                desc: `Pick ${formatCurrency(selectedDaily, currency)}/day and your usual days off (0–6 days/week).`,
+              },
+              {
+                step: '2',
+                title: 'Log shifts in 3 seconds',
+                desc: 'Tap in your day job, Uber/delivery shifts, tips, and optional gas or fees.',
+              },
+              {
+                step: '3',
+                title: 'Close every unmade dollar',
+                desc: 'See your exact catch-up pace and recover slow days before the week ends.',
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="flex items-start gap-3 rounded-[22px] border border-slate-200/70 bg-white/80 p-4 dark:border-[#262E43] dark:bg-[#171C2B]/80"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1E2438] text-xs font-extrabold text-[#8CE3CB] dark:bg-[#8CE3CB] dark:text-[#141926]">
+                  {item.step}
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-[#161B2E] dark:text-[#F2F5FA]">
+                    {item.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#64708A] dark:text-[#8E9AB2]">
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Concise New Features Strip */}
+        <section className="mt-6 w-full sm:mt-8">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="surface-card rounded-[22px] border border-slate-200/80 bg-white/90 p-4 dark:border-[#262E43] dark:bg-[#171C2B]/90">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F9E6BE] text-[#8A5300] dark:bg-[#3A3122] dark:text-[#F7CE76]">
@@ -437,6 +516,41 @@ export function LandingPage({
             <p className="mt-1 text-xs text-[#64708A] sm:text-sm dark:text-[#8E9AB2]">
               The core daily tracker stays free forever — try more2day Pro free for 7 days anytime.
             </p>
+
+            {/* Billing Cycle Toggle */}
+            <div className="mt-4 inline-flex items-center rounded-full border border-slate-200/90 bg-white p-1 shadow-2xs dark:border-[#2A3248] dark:bg-[#171C2B]">
+              <button
+                type="button"
+                onClick={() => setBillingCycle('annual')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                  billingCycle === 'annual'
+                    ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
+                    : 'text-[#54607A] hover:text-[#161B2E] dark:text-[#98A4BC] dark:hover:text-white'
+                }`}
+              >
+                <span>Annual</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                    billingCycle === 'annual'
+                      ? 'bg-[#8CE3CB] text-[#141926] dark:bg-[#141926] dark:text-[#8CE3CB]'
+                      : 'bg-[#E6F7F4] text-[#11684E] dark:bg-[#193338] dark:text-[#8CE3CB]'
+                  }`}
+                >
+                  Save 35%
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBillingCycle('monthly')}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                  billingCycle === 'monthly'
+                    ? 'bg-[#1E2438] text-white dark:bg-[#8CE3CB] dark:text-[#141926]'
+                    : 'text-[#54607A] hover:text-[#161B2E] dark:text-[#98A4BC] dark:hover:text-white'
+                }`}
+              >
+                Monthly
+              </button>
+            </div>
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -485,7 +599,7 @@ export function LandingPage({
             </div>
 
             {/* Pro Plan */}
-            <div className="surface-card flex flex-col justify-between rounded-[24px] border border-[#1E2438]/20 bg-gradient-to-br from-[#FFFDF7] via-white to-[#E9F8F8]/80 p-5 shadow-md sm:p-6 dark:border-[#2C5B63] dark:from-[#1A2033] dark:via-[#171C2B] dark:to-[#162C33]">
+            <div className="surface-card relative flex flex-col justify-between rounded-[24px] border-2 border-[#1E2438] bg-gradient-to-br from-[#FFFDF7] via-white to-[#E9F8F8]/80 p-5 shadow-lg sm:p-6 dark:border-[#8CE3CB]/60 dark:from-[#1A2033] dark:via-[#171C2B] dark:to-[#162C33]">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-[#161B2E] dark:text-[#F2F5FA]">
@@ -493,13 +607,17 @@ export function LandingPage({
                     more2day Pro
                   </span>
                   <span className="rounded-full bg-[#F9E6BE] px-2.5 py-0.5 text-[11px] font-bold text-[#8A5300] dark:bg-[#3A3122] dark:text-[#F7CE76]">
-                    7-Day Free Trial
+                    Most Popular · 7d Trial
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
-                  <span className="text-3xl font-extrabold tracking-tight">$39</span>
+                  <span className="text-3xl font-extrabold tracking-tight">
+                    {billingCycle === 'annual' ? '$39' : '$4.99'}
+                  </span>
                   <span className="text-xs font-semibold text-[#64708A] dark:text-[#8E9AB2]">
-                    /year (save 35%) · or $4.99/mo
+                    {billingCycle === 'annual'
+                      ? '/year ($3.25/mo · + tax where applicable)'
+                      : '/month (+ tax where applicable)'}
                   </span>
                 </div>
 
@@ -518,15 +636,55 @@ export function LandingPage({
                 </ul>
               </div>
 
-              <button
-                type="button"
-                onClick={() => (isPro ? onLaunchApp() : onOpenProUpgrade())}
-                className="mt-5 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#1E2438] px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
-              >
-                <Crown className="h-3.5 w-3.5" />
-                <span>{isPro ? 'Open Pro Tracker' : 'Start 7-Day Free Trial'}</span>
-              </button>
+              <div className="mt-5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => (isPro ? onLaunchApp() : onOpenProUpgrade(undefined, billingCycle))}
+                  className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#1E2438] px-5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#2B334E] dark:bg-[#8CE3CB] dark:text-[#141926] dark:hover:bg-[#76D8BD]"
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  <span>
+                    {isPro
+                      ? 'Open Pro Tracker'
+                      : `Start 7-Day Free Trial (${billingCycle === 'annual' ? '$39/yr' : '$4.99/mo'})`}
+                  </span>
+                </button>
+                <p className="flex items-center justify-center gap-1 text-[11px] text-[#64708A] dark:text-[#8E9AB2]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#1B7A7E] dark:text-[#8CE3CB]" />
+                  Cancel in 1 click before day 7 and pay $0
+                </p>
+              </div>
             </div>
+          </div>
+        </section>
+
+        {/* Compact 3-Question FAQ Objection Buster */}
+        <section className="mt-10 w-full sm:mt-12">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              {
+                q: 'Do I have to link my bank account?',
+                a: 'Never. Log each shift in 3 seconds with zero bank credentials—100% private.',
+              },
+              {
+                q: 'Does it work on iPhone & Android?',
+                a: 'Yes. Tap “Add to Home Screen” to install it like a native app—works even offline.',
+              },
+              {
+                q: 'What if I take 2 days off or get sick?',
+                a: 'Choose 0 to 6 usual days off per week, plus a 1-tap Sick/Holiday button anytime.',
+              },
+            ].map((faq) => (
+              <div
+                key={faq.q}
+                className="rounded-[20px] border border-slate-200/70 bg-white/75 p-4 dark:border-[#262E43] dark:bg-[#171C2B]/75"
+              >
+                <h3 className="text-xs font-bold text-[#161B2E] dark:text-[#F2F5FA]">{faq.q}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#64708A] dark:text-[#8E9AB2]">
+                  {faq.a}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       </main>

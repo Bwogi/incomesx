@@ -73,6 +73,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         customer: customerId,
         client_reference_id: user.id,
         payment_method_collection: 'always',
+        automatic_tax: { enabled: true },
+        customer_update: { address: 'auto' },
         line_items: [{ price: priceId, quantity: 1 }],
         allow_promotion_codes: true,
         subscription_data: subscriptionData,

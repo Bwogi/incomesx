@@ -21,6 +21,7 @@ import { BrandLogo } from '../ui/BrandLogo';
 interface ProUpgradeModalProps {
   isOpen: boolean;
   reason?: string | null;
+  initialPlan?: PlanInterval;
   user: AuthUser | null;
   onClose: () => void;
   onRequireAuth: (plan: PlanInterval) => void;
@@ -52,11 +53,12 @@ const PRO_BENEFITS = [
 export function ProUpgradeModal({
   isOpen,
   reason,
+  initialPlan = 'annual',
   user,
   onClose,
   onRequireAuth,
 }: ProUpgradeModalProps) {
-  const [plan, setPlan] = useState<PlanInterval>('annual');
+  const [plan, setPlan] = useState<PlanInterval>(initialPlan);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const onCloseRef = useRef(onClose);
@@ -64,6 +66,7 @@ export function ProUpgradeModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setPlan(initialPlan);
     setErrorMsg('');
     setBusy(false);
 
@@ -72,7 +75,7 @@ export function ProUpgradeModal({
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  }, [isOpen, initialPlan]);
 
   if (!isOpen) return null;
 

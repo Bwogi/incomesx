@@ -197,15 +197,19 @@ export function App() {
 
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
   const [pendingAuthDaily, setPendingAuthDaily] = useState<number | undefined>(undefined);
-  const [proModalState, setProModalState] = useState<{ open: boolean; reason?: string }>({
+  const [proModalState, setProModalState] = useState<{
+    open: boolean;
+    reason?: string;
+    initialPlan?: PlanInterval;
+  }>({
     open: false,
   });
   const [pendingCheckoutPlan, setPendingCheckoutPlan] = useState<PlanInterval | null>(null);
 
   const isPro = Boolean(user?.billing?.isPro || user?.isAdmin);
 
-  function handleOpenProUpgrade(reason?: string) {
-    setProModalState({ open: true, reason });
+  function handleOpenProUpgrade(reason?: string, initialPlan: PlanInterval = 'annual') {
+    setProModalState({ open: true, reason, initialPlan });
   }
 
   async function resumeCheckoutIfPending(loggedInUser: { billing?: { isPro?: boolean }; isAdmin?: boolean }) {
@@ -451,6 +455,7 @@ export function App() {
       <ProUpgradeModal
         isOpen={proModalState.open}
         reason={proModalState.reason}
+        initialPlan={proModalState.initialPlan}
         user={user}
         onClose={() => setProModalState({ open: false })}
         onRequireAuth={(chosenPlan) => {
