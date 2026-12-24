@@ -3,8 +3,8 @@ import type { VercelRequest } from '@vercel/node';
 import { getPool } from './db.js';
 
 const STRIPE_API_BASE = 'https://api.stripe.com/v1';
-const DEFAULT_MONTHLY_PRICE_ID = 'price_1UqJG7EsylmxmYSsBzMfTX7R';
-const DEFAULT_ANNUAL_PRICE_ID = 'price_1UqJG8EsylmxmYSsASJySb0D';
+const DEFAULT_MONTHLY_PRICE_ID = 'price_1UqKZEEsylmxmYSsdgYdLZdj';
+const DEFAULT_ANNUAL_PRICE_ID = 'price_1UqKZFEsylmxmYSsVWPyDojl';
 const DEFAULT_PORTAL_CONFIG_ID = 'bpc_1UqJGWEsylmxmYSsAoJkHUxS';
 
 export type PlanInterval = 'monthly' | 'annual';

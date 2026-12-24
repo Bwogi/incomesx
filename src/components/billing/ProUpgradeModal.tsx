@@ -202,13 +202,13 @@ export function ProUpgradeModal({
               }`}
             >
               <span className="inline-flex rounded-full bg-[#8CE3CB] px-2 py-0.5 text-[10px] font-extrabold text-[#141926]">
-                Save 35%
+                Save 34%
               </span>
               <p className="mt-1.5 text-xl font-extrabold tabular-nums">
-                $39
+                $79
                 <span className="text-xs font-semibold opacity-75">/year</span>
               </p>
-              <p className="mt-0.5 text-[11px] opacity-80">Just $3.25/month</p>
+              <p className="mt-0.5 text-[11px] opacity-80">Just $6.58/month</p>
             </button>
 
             <button
@@ -224,7 +224,7 @@ export function ProUpgradeModal({
                 Flexible
               </span>
               <p className="mt-1.5 text-xl font-extrabold tabular-nums">
-                $4.99
+                $9.99
                 <span className="text-xs font-semibold opacity-75">/month</span>
               </p>
               <p className="mt-0.5 text-[11px] opacity-80">Cancel anytime</p>
@@ -272,8 +272,8 @@ export function ProUpgradeModal({
                   : !user
                     ? `Sign in & ${trialEligible ? 'Start 7-Day Free Trial' : 'Upgrade to Pro'}`
                     : trialEligible
-                      ? `Start 7-Day Free Trial (${plan === 'annual' ? '$39/yr' : '$4.99/mo'} after)`
-                      : `Upgrade to Pro (${plan === 'annual' ? '$39/yr' : '$4.99/mo'})`}
+                      ? `Start 7-Day Free Trial (${plan === 'annual' ? '$79/yr' : '$9.99/mo'} after)`
+                      : `Upgrade to Pro (${plan === 'annual' ? '$79/yr' : '$9.99/mo'})`}
               </span>
             </button>
           )}

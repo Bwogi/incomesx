@@ -328,7 +328,7 @@ export function SettingsView({
               <p className="mt-0.5 text-xs text-[#54607A] dark:text-[#98A4BC]">
                 {isPro
                   ? billing?.currentPeriodEnd
-                    ? `${billing.planInterval === 'annual' ? 'Annual ($39/yr)' : billing.planInterval === 'monthly' ? 'Monthly ($4.99/mo)' : 'Pro'} · ${
+                    ? `${billing.planInterval === 'annual' ? 'Annual ($79/yr)' : billing.planInterval === 'monthly' ? 'Monthly ($9.99/mo)' : 'Pro'} · ${
                         billing.status === 'trialing'
                           ? billing.cancelAtPeriodEnd
                             ? 'Trial ends (won’t charge)'
@@ -342,7 +342,7 @@ export function SettingsView({
                         year: 'numeric',
                       })}`
                     : 'All Pro tools unlocked: Cloud Sync, Tax Set-Aside, Unlimited Milestones & CSV Exports.'
-                  : 'Core tracking is free forever. Start a 7-day free trial ($4.99/mo or $39/yr) for Cloud Sync, Tax Reserve, Unlimited Milestones & CSV Exports.'}
+                  : 'Core tracking is free forever. Start a 7-day free trial ($9.99/mo or $79/yr) for Cloud Sync, Tax Reserve, Unlimited Milestones & CSV Exports.'}
               </p>
             </div>
           </div>

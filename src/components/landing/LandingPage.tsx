@@ -536,7 +536,7 @@ export function LandingPage({
                       : 'bg-[#E6F7F4] text-[#11684E] dark:bg-[#193338] dark:text-[#8CE3CB]'
                   }`}
                 >
-                  Save 35%
+                  Save 34%
                 </span>
               </button>
               <button
@@ -612,11 +612,11 @@ export function LandingPage({
                 </div>
                 <div className="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
                   <span className="text-3xl font-extrabold tracking-tight">
-                    {billingCycle === 'annual' ? '$39' : '$4.99'}
+                    {billingCycle === 'annual' ? '$79' : '$9.99'}
                   </span>
                   <span className="text-xs font-semibold text-[#64708A] dark:text-[#8E9AB2]">
                     {billingCycle === 'annual'
-                      ? '/year ($3.25/mo · + tax where applicable)'
+                      ? '/year ($6.58/mo · + tax where applicable)'
                       : '/month (+ tax where applicable)'}
                   </span>
                 </div>
@@ -646,7 +646,7 @@ export function LandingPage({
                   <span>
                     {isPro
                       ? 'Open Pro Tracker'
-                      : `Start 7-Day Free Trial (${billingCycle === 'annual' ? '$39/yr' : '$4.99/mo'})`}
+                      : `Start 7-Day Free Trial (${billingCycle === 'annual' ? '$79/yr' : '$9.99/mo'})`}
                   </span>
                 </button>
                 <p className="flex items-center justify-center gap-1 text-[11px] text-[#64708A] dark:text-[#8E9AB2]">
