@@ -60,9 +60,35 @@ export interface AdminUserRow {
   workdaysPerWeek: number;
 }
 
+export interface AdminSourceRow {
+  source: string;
+  visitors: number;
+  launched: number;
+  onboardingDone: number;
+  firstLogs: number;
+  signups: number;
+  proCheckouts: number;
+  inAppVisitors: number;
+}
+
+export interface AdminFunnelMetrics {
+  windowDays: number;
+  landingViews: number;
+  appLaunches: number;
+  onboardingDone: number;
+  firstLogs: number;
+  signups: number;
+  proModalOpens: number;
+  proCheckouts: number;
+  inAppVisitors: number;
+  inAppCopiedLink: number;
+  sources: AdminSourceRow[];
+}
+
 export interface AdminMetricsResponse {
   generatedAt: string;
   summary: AdminMetricsSummary;
+  funnel?: AdminFunnelMetrics;
   dailySeries: AdminDailyPoint[];
   recentUsers: AdminUserRow[];
 }

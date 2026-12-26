@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isAdminEmail, verifyActiveUserSession } from '../_lib/auth.js';
-import { getPool } from '../_lib/db.js';
+import { ensureSchema, getPool } from '../_lib/db.js';
 import { sendJson } from '../_lib/http.js';
 
 interface StoredAppState {
@@ -39,7 +39,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
 
-    const { rows } = await getPool().query<{
+    await ensureSchema();
+
+    const pool = getPool();
+    const { rows } = await pool.query<{
       id: string;
       email: string;
       display_name: string;
@@ -150,6 +153,84 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const retention5dRate =
       activatedUsers > 0 ? Math.round((retained5PlusDays / activatedUsers) * 100) : 0;
 
+    // Query last 14 days acquisition funnel & traffic sources
+    const [funnelCountsRes, sourceBreakdownRes, inAppRes] = await Promise.all([
+      pool.query<{ event_name: string; unique_visitors: string }>(`
+        SELECT event_name, COUNT(DISTINCT visitor_id)::text AS unique_visitors
+        FROM funnel_events
+        WHERE created_at >= NOW() - INTERVAL '14 days'
+        GROUP BY event_name
+      `),
+      pool.query<{
+        utm_source: string;
+        visitors: string;
+        launched: string;
+        onboarding_done: string;
+        first_logs: string;
+        signups: string;
+        pro_checkouts: string;
+        in_app_visitors: string;
+      }>(`
+        SELECT
+          utm_source,
+          COUNT(DISTINCT visitor_id)::text AS visitors,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE event_name = 'app_launch')::text AS launched,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE event_name = 'onboarding_complete')::text AS onboarding_done,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE event_name = 'first_log')::text AS first_logs,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE event_name = 'signup')::text AS signups,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE event_name = 'pro_checkout_start')::text AS pro_checkouts,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE in_app_browser <> '')::text AS in_app_visitors
+        FROM funnel_events
+        WHERE created_at >= NOW() - INTERVAL '14 days'
+        GROUP BY utm_source
+        ORDER BY COUNT(DISTINCT visitor_id) DESC
+        LIMIT 12
+      `),
+      pool.query<{ in_app_visitors: string; copied_link: string }>(`
+        SELECT
+          COUNT(DISTINCT visitor_id) FILTER (WHERE in_app_browser <> '')::text AS in_app_visitors,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE event_name = 'in_app_copy_link')::text AS copied_link
+        FROM funnel_events
+        WHERE created_at >= NOW() - INTERVAL '14 days'
+      `),
+    ]);
+
+    const countByEvent = new Map<string, number>();
+    for (const r of funnelCountsRes.rows) {
+      countByEvent.set(r.event_name, Number(r.unique_visitors) || 0);
+    }
+
+    const landingViews = countByEvent.get('landing_view') ?? 0;
+    const appLaunches = countByEvent.get('app_launch') ?? 0;
+    const onboardingDone = countByEvent.get('onboarding_complete') ?? 0;
+    const firstLogs = countByEvent.get('first_log') ?? 0;
+    const funnelSignups = countByEvent.get('signup') ?? 0;
+    const proModalOpens = countByEvent.get('pro_modal_open') ?? 0;
+    const proCheckouts = countByEvent.get('pro_checkout_start') ?? 0;
+
+    const funnel = {
+      windowDays: 14,
+      landingViews,
+      appLaunches,
+      onboardingDone,
+      firstLogs,
+      signups: funnelSignups,
+      proModalOpens,
+      proCheckouts,
+      inAppVisitors: Number(inAppRes.rows[0]?.in_app_visitors ?? 0) || 0,
+      inAppCopiedLink: Number(inAppRes.rows[0]?.copied_link ?? 0) || 0,
+      sources: sourceBreakdownRes.rows.map((s) => ({
+        source: s.utm_source || 'direct',
+        visitors: Number(s.visitors) || 0,
+        launched: Number(s.launched) || 0,
+        onboardingDone: Number(s.onboarding_done) || 0,
+        firstLogs: Number(s.first_logs) || 0,
+        signups: Number(s.signups) || 0,
+        proCheckouts: Number(s.pro_checkouts) || 0,
+        inAppVisitors: Number(s.in_app_visitors) || 0,
+      })),
+    };
+
     sendJson(res, 200, {
       generatedAt: now.toISOString(),
       summary: {
@@ -164,6 +245,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         totalEntries,
         totalTrackedAmount,
       },
+      funnel,
       dailySeries: seriesKeys.map((k) => seriesMap.get(k)!),
       recentUsers: recentUsers.slice(0, 30),
     });

@@ -33,6 +33,7 @@ import {
   WEEKDAY_NAMES_FULL,
 } from './lib/dates';
 import { createCheckoutSession, type PlanInterval } from './lib/api';
+import { getAttributionContext, trackFunnelEvent } from './lib/analytics';
 import { useAuthSync } from './hooks/useAuthSync';
 import { useDailyNudge } from './hooks/useDailyNudge';
 import { useIncomeStore } from './hooks/useIncomeStore';
@@ -46,6 +47,7 @@ import { LogIncomeModal } from './components/tracker/LogIncomeModal';
 import { TodayTracker } from './components/tracker/TodayTracker';
 import { YesterdayCheckInBanner } from './components/tracker/YesterdayCheckInBanner';
 import { BrandLogo } from './components/ui/BrandLogo';
+import { InAppBrowserBanner } from './components/ui/InAppBrowserBanner';
 import { Toast } from './components/ui/Toast';
 
 const WeeklyReport = lazy(() =>
@@ -209,8 +211,25 @@ export function App() {
   const isPro = Boolean(user?.billing?.isPro || user?.isAdmin);
 
   function handleOpenProUpgrade(reason?: string, initialPlan: PlanInterval = 'annual') {
+    trackFunnelEvent('pro_modal_open');
     setProModalState({ open: true, reason, initialPlan });
   }
+
+  useEffect(() => {
+    getAttributionContext();
+  }, []);
+
+  useEffect(() => {
+    if (viewMode === 'landing') {
+      trackFunnelEvent('landing_view');
+    }
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (hasAnyData) {
+      trackFunnelEvent('first_log');
+    }
+  }, [hasAnyData]);
 
   async function resumeCheckoutIfPending(loggedInUser: { billing?: { isPro?: boolean }; isAdmin?: boolean }) {
     if (!pendingCheckoutPlan) return;
@@ -361,6 +380,7 @@ export function App() {
 
     setViewMode('app');
     setActiveTab('today');
+    trackFunnelEvent('app_launch');
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', '#app');
     }
@@ -420,6 +440,7 @@ export function App() {
 
   async function handleRegisterSubmit(email: string, password: string, displayName?: string) {
     const registered = await register(email, password, displayName, pendingAuthDaily);
+    trackFunnelEvent('signup');
     setPendingAuthDaily(undefined);
     if (viewMode === 'landing') {
       setViewMode('app');
@@ -498,6 +519,7 @@ export function App() {
   if (viewMode === 'landing') {
     return (
       <>
+        <InAppBrowserBanner />
         <LandingPage
           theme={theme}
           currency={cur}
@@ -521,6 +543,7 @@ export function App() {
   if (showOnboarding) {
     return (
       <>
+        <InAppBrowserBanner />
         <SetupWizard
           settings={data.settings}
           theme={theme}
@@ -528,7 +551,10 @@ export function App() {
           onToggleTheme={toggleTheme}
           onBackToLanding={handleOpenLanding}
           onOpenAuth={(mode = 'login') => handleOpenAuth(mode)}
-          onComplete={completeOnboarding}
+          onComplete={(partial) => {
+            trackFunnelEvent('onboarding_complete');
+            completeOnboarding(partial);
+          }}
         />
         {authModalElement}
         <Toast toast={toast} onUndo={undoLastAction} onDismiss={dismissToast} />
@@ -538,6 +564,7 @@ export function App() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F3F5F8] pb-28 transition-colors duration-200 md:pb-10 dark:bg-[#0D111C]">
+      <InAppBrowserBanner />
       <div className="mx-auto flex max-w-[1380px] gap-5 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5 sm:pt-4 md:gap-7 md:px-6">
         {/* Desktop Slim Left Navy Pill Rail */}
         <aside className="no-print sticky top-4 hidden h-[calc(100vh-2rem)] shrink-0 flex-col items-center gap-4 md:flex">

@@ -93,6 +93,27 @@ export async function ensureSchema(): Promise<void> {
           blocked_until TIMESTAMPTZ
         );
       `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS funnel_events (
+          id BIGSERIAL PRIMARY KEY,
+          event_name TEXT NOT NULL,
+          visitor_id TEXT NOT NULL,
+          utm_source TEXT NOT NULL DEFAULT 'direct',
+          utm_medium TEXT NOT NULL DEFAULT '',
+          utm_campaign TEXT NOT NULL DEFAULT '',
+          referrer_host TEXT NOT NULL DEFAULT '',
+          in_app_browser TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS funnel_events_created_idx
+        ON funnel_events (created_at DESC);
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS funnel_events_source_event_idx
+        ON funnel_events (utm_source, event_name);
+      `);
     })().catch((err) => {
       schemaReadyPromise = null;
       throw err;

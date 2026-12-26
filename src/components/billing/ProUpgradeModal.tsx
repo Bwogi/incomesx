@@ -16,6 +16,7 @@ import {
   type AuthUser,
   type PlanInterval,
 } from '../../lib/api';
+import { trackFunnelEvent } from '../../lib/analytics';
 import { BrandLogo } from '../ui/BrandLogo';
 
 interface ProUpgradeModalProps {
@@ -84,6 +85,7 @@ export function ProUpgradeModal({
 
   async function handleStartCheckout() {
     setErrorMsg('');
+    trackFunnelEvent('pro_checkout_start');
     if (!user) {
       onRequireAuth(plan);
       return;
